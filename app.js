@@ -19,7 +19,7 @@ const store = {
 };
 let previewDate = PREVIEW ? new Date(2026, 11, 25, 10) : null;
 const now = () => previewDate ? new Date(previewDate) : new Date();
-let config, letter = null, state, tab = 'home', fresh = new Set(), busy = false;
+let config, letter = null, state, tab = 'home', fresh = new Set(), busy = false, tearing = false;
 // What to call them, set in data/vouchers.json, so the word can change without touching the code.
 const one = () => esc(config.words.one), many = () => esc(config.words.many);
 const cap = s => s[0].toUpperCase() + s.slice(1);
@@ -67,7 +67,7 @@ async function flush() {
     // Android sends the rest when the signal is back, even with the app closed.
     if (sent.length < groups.size) (await navigator.serviceWorker?.ready)?.sync?.register('mail').catch(() => {});
   } catch { /* still queued, and tried again next time */ } finally { busy = false; }
-  if (told) { toast('Sent. I know about it now.'); const s = $('#sent'); if (s) s.textContent = 'Sent. I know about it now.'; }
+  if (told) { if (!tearing) toast('Sent. I know about it now.'); const s = $('#sent'); if (s) s.textContent = 'Sent. I know about it now.'; }
   render();
   if (state.events.some(e => !e.sent && !e.mail)) flush();
 }
@@ -96,14 +96,39 @@ function notes() {
   return out.map(n => `<div class="note">${n}</div>`).join('');
 }
 
+// A ragged line across a ticket, a little different at every step, for both sides of the tear.
+const RAGS = [2, 6, 3, 7, 4, 1, 5, 3, 7, 2, 5, 1, 6, 4, 7, 3, 5, 2, 6, 1, 4, 7, 2, 5, 3, 6, 1, 5, 2, 7, 4, 2, 6, 3, 5, 1, 7, 4, 6, 2];
+const rag = y => RAGS.map((n, i) => `${(i / (RAGS.length - 1) * 100).toFixed(1)}% ${y(n)}`).join(',');
+const TORN_TOP = `clip-path:polygon(${rag(n => `calc(100% - ${n}px)`)},100% 0,0 0)`, TORN_STUB = `clip-path:polygon(${rag(n => `${n}px`)},100% 100%,0 100%)`;
+
 function ticketHTML(c) {
-  const left = L.leftOf(state, c);
-  return `<article class="ticket ${colour(c)}${left ? '' : ' done'}" data-id="${esc(c.id)}">
-    <div class="top"><div class="panel">${picture(c.picture)}${fresh.has(c.id) ? '<span class="new">New</span>' : ''}</div>
-    <div class="words"><h2>${esc(c.title)}</h2><p>${esc(c.description)}</p></div></div>
-    <div class="stub"><div class="left"><b>${left}</b><span>${left ? 'left to use' : 'left. All used up!'}${left ? `<small>${useBy(c)}</small>` : ''}</span></div>
+  const left = L.leftOf(state, c), panel = `<div class="panel">${picture(c.picture)}${fresh.has(c.id) ? '<span class="new">New</span>' : ''}</div>`;
+  // The last one leaves its top piece behind.
+  if (!left) return `<article class="ticket ${colour(c)} done" data-id="${esc(c.id)}">
+    <div class="top" style="${TORN_TOP}">${panel}<div class="words"><h2>${esc(c.title)}</h2><p class="gone"><b>All used up!</b><span class="stamp" aria-hidden="true">USED</span></p></div></div></article>`;
+  return `<article class="ticket ${colour(c)}" data-id="${esc(c.id)}">
+    <div class="top">${panel}<div class="words"><h2>${esc(c.title)}</h2><p>${esc(c.description)}</p></div></div>
+    <div class="stub"><div class="left"><b>${left}</b><span>left to use<small>${useBy(c)}</small></span></div>
     <div class="pips" aria-hidden="true">${Array.from({ length: c.count }, (_, i) => `<i${i < left ? '' : ' class="gone"'}></i>`).join('')}</div>
-    ${left ? `<button class="btn" data-use="${esc(c.id)}">${c.count === 1 ? 'Use it' : 'Use one'}</button>` : ''}</div></article>`;
+    <button class="btn" data-use="${esc(c.id)}">${c.count === 1 ? 'Use it' : 'Use one'}</button></div>${'<div class="under"></div>'.repeat(Math.min(left - 1, 2))}</article>`;
+}
+
+// Tears the bottom off a ticket that was just used, showing the next one. It is only for show: the gift is already saved.
+async function tear(c) {
+  const old = $(`#tickets [data-id="${CSS.escape(c.id)}"]`), stub = old?.querySelector('.stub');
+  if (!stub || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  tearing = true; $('#app').inert = true;
+  stub.scrollIntoView({ block: 'nearest' });
+  const top = stub.offsetTop, tall = old.offsetHeight, box = document.createElement('div');
+  box.innerHTML = ticketHTML(c);
+  const next = box.firstElementChild, piece = document.createElement('div');
+  piece.className = 'piece'; piece.style.top = `${top}px`; piece.setAttribute('aria-hidden', 'true');
+  stub.style.cssText = TORN_STUB;
+  piece.append(stub); next.append(piece);
+  next.classList.add('tearing'); next.style.height = `${tall}px`; // so the tickets below don't jump
+  old.replaceWith(next);
+  await new Promise(done => setTimeout(done, 2100));
+  tearing = false; $('#app').inert = false;
 }
 
 function usedHTML() {
@@ -151,8 +176,9 @@ function render() {
   $('header h1').textContent = `Dad's ${cap(config.words.one)} Book`;
   $('nav [data-tab=home] span').textContent = cap(config.words.many);
   $('#total').textContent = left ? `${count(left)} left to use` : 'All used up. Well done!';
-  $('#notes').innerHTML = notes();
-  $('#tickets').innerHTML = [...config.vouchers].sort((a, b) => !L.leftOf(state, a) - !L.leftOf(state, b)).map(ticketHTML).join('') || '<p class="empty">Nothing here yet.</p>';
+  // Nothing on the list may move while a ticket tears.
+  if (!tearing) $('#notes').innerHTML = notes();
+  if (!tearing) $('#tickets').innerHTML = [...config.vouchers].sort((a, b) => !L.leftOf(state, a) - !L.leftOf(state, b)).map(ticketHTML).join('') || '<p class="empty">Nothing here yet.</p>';
   $('#v-used').innerHTML = usedHTML();
   // Leave Help alone while it is open, so a half-pasted code isn't wiped.
   if (tab !== 'help' || !$('#v-help').innerHTML) $('#v-help').innerHTML = helpHTML();
@@ -170,23 +196,26 @@ function askToUse(id) {
   open(`<div class="in"><h2 tabindex="-1" autofocus>Use "${esc(c.title)}"?</h2><p>${c.count === 1 ? "There's just one of these. I'll get an email that you've used it." : `You have ${L.leftOf(state, c)} left. I'll get an email that you've used one.`}</p>
     <div class="stack"><label for="note">Add a note <small>(only if you want to)</small></label><textarea id="note" rows="2" maxlength="300" placeholder="For example, $80"></textarea>
     <button class="btn" id="yes">Yes, use it</button><button class="btn quiet" data-close>Not yet</button></div></div>`, colour(c));
-  $('#yes').onclick = () => {
+  $('#yes').onclick = async () => {
     refresh();
     const e = L.redeem(state, c, now(), $('#note').value);
     if (!e) { sheet.close(); return render(); }
     const kept = save();
-    const how = PREVIEW ? 'This is a preview, so no email was sent.' : !kept ? "This phone couldn't save it, so please tell me yourself." : navigator.onLine ? 'Sending me an email now…' : "You're offline, so it will send itself when your phone is back online.";
+    const torn = tear(c);
+    sheet.close(); render(); flush();
+    await torn;
+    const how = PREVIEW ? 'This is a preview, so no email was sent.' : !kept ? "This phone couldn't save it, so please tell me yourself." : e.sent ? 'Sent. I know about it now.' : navigator.onLine ? 'Sending me an email now…' : "You're offline, so it will send itself when your phone is back online.";
     open(`<div class="stampbox"><div class="panel">${picture(c.picture)}</div><div class="stamp">USED</div></div>
       <div class="in"><h2>Done. Enjoy it, Dad.</h2><p>${esc(c.title)}.${c.count === 1 ? '' : ` You have ${L.leftOf(state, c)} left.`}</p><p id="sent" role="status"><b>${how}</b></p>
       <div class="stack">${PREVIEW ? '' : '<button class="btn quiet text">Send me a text too</button>'}<button class="btn" data-close>Back to my ${many()}</button></div></div>`, colour(c));
     const t = sheet.querySelector('.text'); if (t) t.onclick = () => sendAsText(e);
-    render(); flush();
+    render();
   };
 }
 
 function reveal() {
   const autos = state.events.filter(e => e.kind === 'auto'), news = autos.slice(state.autoSeen);
-  if (!news.length || sheet.open) return;
+  if (!news.length || sheet.open || tearing) return;
   const first = !state.autoSeen, left = L.totalLeft(state, config), counts = {};
   news.forEach(e => { counts[e.title] = (counts[e.title] || 0) + 1; });
   open(`<div class="stampbox"><div class="panel">${picture('gift')}</div><div class="stamp">SNEAKY!</div></div><div class="in">
@@ -214,7 +243,7 @@ function santa(finale) {
 }
 // The first time every surprise is found, Santa comes by himself, as soon as nothing else is open.
 function finale() {
-  if (state.scrollSeen || !L.hunt(state, config).done || tab !== 'home' || sheet.open || $('#egg').open || !$('#tour').hidden) return;
+  if (state.scrollSeen || !L.hunt(state, config).done || tab !== 'home' || tearing || sheet.open || $('#egg').open || !$('#tour').hidden) return;
   state.scrollSeen = true; save(); santa(true);
 }
 async function surprise(spot) {
