@@ -117,7 +117,9 @@ const RIDDLES = {
   house: "A jolly old fellow is trying to hide. Knock five times on the chimney to see who's inside.",
   umbrella: "It's dark under the umbrella. Could someone get the light?",
   tv: "There's something good on TV tonight. Who has the remote?",
-  phone: "Santa's helpers have news. Better stay close to the phone."
+  phone: "Santa's helpers have news. Better stay close to the phone.",
+  popcorn: "Something's popping. Is it movie time already?",
+  parcel: "There's a parcel at the door. What could be inside?"
 };
 
 function helpHTML() {

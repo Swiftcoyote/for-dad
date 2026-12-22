@@ -1,6 +1,6 @@
-// The surprises hidden in the umbrella, TV and phone pictures. Santa, in the house, is in egg.js.
+// The surprises hidden in every picture but the house. Santa, in the house, is in egg.js.
 // Each one plays inside its own picture, shows the count on a gold tag, and then puts the picture back.
-import { room, lamp, half, tvSet, remote, tag, hot } from './pictures.js';
+import { room, lamp, half, tvSet, remote, tag, hot, corn, popcorn, doorstep, parcel, openParcel } from './pictures.js';
 
 const drop = (h, x, y, r = -3) => `<g transform="translate(${x} ${y}) rotate(${r})"><g class="drop">${tag(h.found, h.total)}</g></g>`;
 
@@ -44,6 +44,19 @@ const hat = '<g transform="translate(97 20) rotate(-6)"><g class="hat-on"><path 
 const call = `${floor}<rect x="54" y="3" width="212" height="112" rx="13" fill="#07130f"/><svg x="62" y="9" width="196" height="100" viewBox="0 0 196 100"><path d="M0 0h196v100H0z" fill="#2b4a8f"/><path d="M0 78c50-14 146-14 196 0v22H0z" fill="#cfdcf6"/><path d="M14 80l12-34 12 34zM160 78l11-30 11 30z" fill="#1d3a78" opacity=".6"/>${flakes([[12, 16], [52, 62], [66, 34], [130, 84], [184, 20], [146, 50], [8, 90], [188, 74]], 2)}
 ${snowman}${elf(36, 52, 1, 1, RED, GREEN, '#a8541f', wave(RED))}${elf(160, 51, 1, -1, GREEN, RED, '#e0a030', reach(GREEN) + `<g class="arm">${wave(GREEN)}</g>`)}${hat}<g class="slot"></g></svg>`;
 
+// Popcorn, then a gingerbread man who comes up out of the bucket. The nested svg hides whatever is still inside.
+const popping = [[104, 40, .9, 20], [92, 16, .8, 70], [122, 20, 1, -30], [146, 12, .9, 10], [176, 16, 1, 50], [200, 30, .9, 0], [222, 12, .8, 100], [216, 40, .8, 45], [70, 34, .7, 0], [160, 26, 1, 30]];
+const landed = [[112, 113, .7, 10], [218, 114, .7, 70], [84, 114, .6, 30]];
+const pops = popping.map((a, i) => `<g class="kernel" style="animation-delay:-${(i * .37 % 1.1).toFixed(2)}s">${corn(...a)}</g>`).join('');
+const spilled = `<g class="spill">${landed.map(a => corn(...a)).join('')}</g>`;
+const ginger = () => `<path d="M136 66c-4-18-2-30 8-32h32c10 2 12 14 8 32z" fill="#d08a45"/><circle cx="160" cy="20" r="17" fill="#e0a05c"/><circle cx="153.5" cy="17" r="2.3" fill="#2c1508"/><circle cx="166.5" cy="17" r="2.3" fill="#2c1508"/><circle cx="149" cy="23" r="2.5" fill="#f2806a"/><circle cx="171" cy="23" r="2.5" fill="#f2806a"/><path d="M154 24c3 5 9 5 12 0" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M147 9c3 3 5-2 8 0s5-2 8 0 6 1 9 0" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M160 38l-10-5v10zM160 38l10-5v10z" fill="#d3283a"/><circle cx="160" cy="38" r="2.5" fill="#961422"/>`;
+const arms = '<path d="M142 41c-14 1-20 12-17 30M178 41c14 1 20 12 17 30" stroke="#e0a05c" stroke-width="11" stroke-linecap="round" fill="none"/><path d="M119 63l9-1M201 63l-9-1" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>';
+const upFrom = (y, cls, who) => `<svg width="320" height="${y}"><g class="${cls}">${who}</g></svg>`;
+// The parcel's penguin, on a spring.
+const penguin = h => `<path d="M149 78c0-5 22-2 22-7s-22-2-22-7 22-2 22-7M149 78c0 5 22 2 22 7s-22 2-22 7" stroke="#e6efea" stroke-width="3.5" fill="none" stroke-linecap="round"/><g transform="translate(0 2)"><path d="M137 56c-4-26 4-50 23-50s27 24 23 50c-10 5-36 5-46 0z" fill="#16243a"/><path d="M144 55c-3-20 4-29 16-29s19 9 16 29c-8 3-24 3-32 0z" fill="#fff"/><path d="M147 22c0-8 9-9 13-4 4-5 13-4 13 4 0 9-6 13-13 13s-13-4-13-13z" fill="#fff"/><circle cx="154" cy="21" r="2.3" fill="#16243a"/><circle cx="166" cy="21" r="2.3" fill="#16243a"/><circle cx="149.5" cy="26" r="2.3" fill="#f29a80"/><circle cx="170.5" cy="26" r="2.3" fill="#f29a80"/><path d="M155 25h10l-5 6z" fill="#ff9a2a"/>
+<path d="M141 14c2-9 9-14 20-14 9 0 16 4 21 13l-7 0c-2 1-3 1-5 1z" fill="#c3202f"/><circle cx="185" cy="14" r="4" fill="#fff"/><rect x="139" y="10.5" width="40" height="6" rx="3" fill="#fff"/>
+<g transform="translate(160 47)">${tag(h.found, h.total)}</g><path d="M138 31c-12 4-18 13-15 25 5 1 9-1 10-5-1-6 1-9 6-12zM182 31c12 4 18 13 15 25-5 1-9-1-10-5 1-6-1-9-6-12z" fill="#16243a"/></g>`;
+
 /* ---------- playing them ---------- */
 const playing = new WeakMap(); // the picture, and what to do with a tap while it plays
 const gone = Symbol('gone');
@@ -78,6 +91,26 @@ const scenes = {
     await wait(2700);
     slot(drop(find(), 97, 73));
     await wait(5500);
+  },
+  async popcorn({ show, wait, find, slot }) {
+    show(popcorn('') + spilled + pops);
+    await wait(2300);
+    show(popcorn(upFrom(70, 'up', ginger()), false) + '<g class="slot"></g>');
+    await wait(900);
+    const h = find();
+    slot(`<g class="hold"><g transform="translate(160 84) scale(1.15)">${tag(h.found, h.total)}</g>${arms}</g>`);
+    await wait(5000);
+    show(popcorn(upFrom(70, 'down', ginger())));
+    await wait(600);
+  },
+  async parcel({ show, wait, find }) {
+    show(doorstep + `<g class="wiggle">${parcel}</g>`);
+    await wait(1700);
+    const h = find();
+    show(doorstep + openParcel(upFrom(76, 'spring', penguin(h))));
+    await wait(5500);
+    show(doorstep + openParcel(upFrom(76, 'down', penguin(h))));
+    await wait(600);
   }
 };
 

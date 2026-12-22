@@ -15,7 +15,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manip
 .btn{display:block;width:100%;min-height:3.2rem;padding:.6rem 1.1rem;border:0;border-radius:12px;background:var(--c,var(--berry));color:#fff;font-weight:700;font-size:1.1rem}
 .btn:active{transform:translateY(2px)}
 .btn.quiet{background:#e4ece8;color:var(--ink)}
-.berry{--c:var(--berry)}.pine{--c:#14644c}.night{--c:var(--night)}.plum{--c:var(--plum)}
+.berry{--c:var(--berry)}.pine{--c:#14644c}.night{--c:var(--night)}.plum{--c:var(--plum)}.rust{--c:#9a4208}.teal{--c:#0e6273}
 
 #app{max-width:620px;margin:auto;padding-bottom:calc(6rem + var(--bot))}
 header{padding:calc(1.4rem + var(--top)) 20px 1.2rem;color:#fff}
@@ -188,6 +188,20 @@ dialog[open]{animation:up .28s cubic-bezier(.2,.9,.3,1)}
 @keyframes reach{from{opacity:1}}
 .wave{transform-box:fill-box;transform-origin:100% 100%;animation:wave .5s infinite alternate ease-in-out}
 @keyframes wave{to{transform:rotate(14deg)}}
+/* Popcorn that pops, and whoever comes up out of a bucket or a box */
+.kernel{animation:kernel 1.1s infinite}
+@keyframes kernel{0%{transform:translateY(58px);opacity:0;animation-timing-function:cubic-bezier(.1,.7,.5,1)}12%{opacity:1}50%{transform:none;animation-timing-function:cubic-bezier(.5,0,.9,.4)}100%{transform:translateY(125px)}}
+.spill{animation:fade .3s .7s backwards}
+.up{animation:up .8s cubic-bezier(.2,1.3,.4,1) backwards}
+@keyframes up{from{transform:translateY(72px)}}
+.down{animation:down .5s ease-in forwards}
+@keyframes down{to{transform:translateY(78px)}}
+.hold{transform-origin:160px 70px;animation:hold .35s cubic-bezier(.2,1.5,.4,1) backwards}
+@keyframes hold{from{transform:scaleY(.1);opacity:0}}
+.wiggle{transform-origin:160px 112px;animation:wiggle .28s 6 alternate ease-in-out}
+@keyframes wiggle{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.spring{animation:spring 1.1s backwards}
+@keyframes spring{0%{transform:translateY(76px);animation-timing-function:ease-out}35%{transform:translateY(-9px)}55%{transform:translateY(7px)}75%{transform:translateY(-4px)}90%{transform:translateY(2px)}100%{transform:none}}
 .riddle{color:#d3e8df;text-align:center;font:400 1.15rem/1.45 Kalam,cursive;padding:.6rem 1rem 0;text-wrap:balance}
 #egg{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border-radius:0;overflow:hidden;background:#0b1d42;color:#fff;animation:none}
 #egg .scene,#egg canvas{position:absolute;inset:0;width:100%;height:100%}
