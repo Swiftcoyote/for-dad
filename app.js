@@ -127,7 +127,7 @@ function helpHTML() {
   const last = long(L.firstOf(config.sneakyFrom) - 864e5);
   return `<div class="sheetlike"><h2>How to use a ${one()}</h2><ol class="how">
     <li><span><b>Pick a ${one()}</b>Tap ${cap(many())} at the bottom and scroll through them.</span></li>
-    <li><span><b>Tap "Use one" or "Use&nbsp;it"</b>You can add a note, like which month it's for.</span></li>
+    <li><span><b>Tap "Use one" or "Use&nbsp;it"</b>You can add a note, like how much the bill is.</span></li>
     <li><span><b>Tap "Yes, use it"</b>I get an email right away.</span></li>
     <li><span><b>That's it</b>I'll take care of the rest. If it's for a bill, show it to me or text me a picture.</span></li></ol>
     <button class="btn pine" data-do="tour">Show me around</button></div>
@@ -168,7 +168,7 @@ function open(html, cls = '') { sheet.className = cls; sheet.innerHTML = html; i
 function askToUse(id) {
   const c = config.vouchers.find(x => x.id === id); if (!c) return;
   open(`<div class="in"><h2 tabindex="-1" autofocus>Use "${esc(c.title)}"?</h2><p>${c.count === 1 ? "There's just one of these. I'll get an email that you've used it." : `You have ${L.leftOf(state, c)} left. I'll get an email that you've used one.`}</p>
-    <div class="stack"><label for="note">Add a note <small>(only if you want to)</small></label><textarea id="note" rows="2" maxlength="300" placeholder="For example, March"></textarea>
+    <div class="stack"><label for="note">Add a note <small>(only if you want to)</small></label><textarea id="note" rows="2" maxlength="300" placeholder="For example, $80"></textarea>
     <button class="btn" id="yes">Yes, use it</button><button class="btn quiet" data-close>Not yet</button></div></div>`, colour(c));
   $('#yes').onclick = () => {
     refresh();
