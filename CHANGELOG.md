@@ -2,6 +2,11 @@
 
 The version says how finished the app is. The build number goes up by one with every update and never resets.
 
+## 0.1, build 7
+
+- New gift: One Year of Free Tenant Insurance, with an umbrella picture. If unused, it uses itself in September 2028.
+- A gift there is only one of says "Use it" instead of "Use one".
+
 ## 0.1, build 6
 
 - Proofread everything: titles and gift names have capitals, plus small punctuation and grammar fixes.

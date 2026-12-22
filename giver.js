@@ -5,7 +5,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};
 const FILE = 'data/vouchers.json';
 let c, plain = null, key = '', sure = false;
 
-const NAMES = { berry: 'Red', pine: 'Green', night: 'Blue', plum: 'Purple', house: 'House', phone: 'Phone', bell: 'Bell', bulb: 'Lights', car: 'Car', fork: 'Dinner', gift: 'Present' };
+const NAMES = { berry: 'Red', pine: 'Green', night: 'Blue', plum: 'Purple', house: 'House', phone: 'Phone', bell: 'Bell', bulb: 'Lights', car: 'Car', fork: 'Dinner', umbrella: 'Umbrella', gift: 'Present' };
 const pick = (list, v) => list.map(x => `<option value="${x}"${x === v ? ' selected' : ''}>${NAMES[x]}</option>`).join('');
 
 const MON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
