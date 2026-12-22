@@ -2,6 +2,10 @@
 
 The version says how finished the app is. The build number goes up by one with every update and never resets.
 
+## 0.1, build 8
+
+- A hidden Easter egg: five taps on the chimney in the free rent picture. Santa has the fine print.
+
 ## 0.1, build 7
 
 - New gift: One Year of Free Tenant Insurance, with an umbrella picture. If unused, it uses itself in September 2028.

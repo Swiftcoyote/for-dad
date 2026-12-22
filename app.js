@@ -1,6 +1,7 @@
 import * as L from './logic.js';
 import { picture } from './pictures.js';
 import { playIntro, letterHTML } from './intro.js';
+import { tapChimney, openEgg } from './egg.js';
 import { exchange, forget } from './mail.js';
 import { KEY_STORE, keyFrom, unlock } from './lock.js';
 import { VERSION, BUILD } from './version.js';
@@ -216,6 +217,8 @@ function tour() {
 
 /* ---------- clicks ---------- */
 document.addEventListener('click', async ev => {
+  const roof = ev.target.closest('#tickets .chimney');
+  if (roof) { if (tapChimney(roof)) openEgg($('#egg'), { lastDay: long(L.firstOf(config.sneakyFrom) - 864e5), starts: monthName(L.firstOf(config.sneakyFrom)) }); return; }
   const b = ev.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.tab) go(d.tab);
