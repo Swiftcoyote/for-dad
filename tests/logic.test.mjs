@@ -6,7 +6,7 @@ const config = () => JSON.parse(readFileSync(new URL('../data/vouchers.json', im
 const rent = c => c.vouchers[0];
 const D = (y, m, d) => new Date(y, m - 1, d, 12);
 
-test('the voucher file is valid', () => assert.deepEqual(L.problems(config()), []));
+test('the gift file is valid', () => assert.deepEqual(L.problems(config()), []));
 
 test('nothing uses itself during 2027', () => {
   const s = L.emptyState();
@@ -38,14 +38,14 @@ test('Dad cannot use more than he has', () => {
   assert.equal(L.redeem(s, rent(c), D(2027, 1, 2)), null);
 });
 
-test('vouchers added in 2028 are not used for months before they existed', () => {
+test('gifts added in 2028 are not used for months before they existed', () => {
   const s = L.emptyState(), c = config();
   c.vouchers = [{ ...rent(c), id: 'new', count: 5, added: '2028-06-10' }];
   assert.equal(L.catchUp(s, c, D(2028, 6, 20)).length, 0);
   assert.equal(L.catchUp(s, c, D(2028, 7, 1)).length, 1);
 });
 
-test('topping up an empty voucher does not use up past months', () => {
+test('topping up an empty gift does not use up past months', () => {
   const s = L.emptyState(), c = config();
   c.vouchers = [{ ...rent(c), count: 1 }];
   L.catchUp(s, c, D(2028, 6, 1));
@@ -61,7 +61,7 @@ test('the forecast matches what really happens', () => {
   assert.deepEqual(plan, real);
 });
 
-test('a backup code restores used vouchers, accents and emoji included', () => {
+test('a backup code restores used gifts, accents and emoji included', () => {
   const s = L.emptyState(), c = config();
   L.redeem(s, rent(c), D(2027, 2, 1), 'février 🎄');
   const r = L.fromBackup(L.backupCode(s));

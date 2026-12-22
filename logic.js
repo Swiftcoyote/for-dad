@@ -1,4 +1,4 @@
-// The rules of the voucher book. No screen code in here, so it can be tested on its own.
+// The rules of the gift book. No screen code in here, so it can be tested on its own.
 
 export const COLOURS = ['berry', 'pine', 'night', 'plum'];
 export const PICTURES = ['house', 'phone', 'bell', 'bulb', 'car', 'fork', 'gift'];
@@ -16,17 +16,17 @@ export const emptyState = () => ({ v: 1, opened: false, toured: false, events: [
 export function problems(c) {
   const out = [];
   if (!c || typeof c !== 'object') return ['The file is not readable.'];
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(c.sneakyFrom || '')) out.push('The month vouchers start using themselves should look like 2028-01.');
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(c.sneakyFrom || '')) out.push('The month gifts start using themselves should look like 2028-01.');
   if (!c.words?.one || !c.words?.many) out.push('What to call them is missing.');
   if (typeof c.letter?.locked !== 'string' && (typeof c.letter?.greeting !== 'string' || !Array.isArray(c.letter.paragraphs))) out.push('The letter is missing.');
-  if (!Array.isArray(c.vouchers)) return [...out, 'The voucher list is missing.'];
+  if (!Array.isArray(c.vouchers)) return [...out, 'The gift list is missing.'];
   const ids = new Set();
   c.vouchers.forEach((k, i) => {
-    const n = k?.title || `Voucher ${i + 1}`;
+    const n = k?.title || `Gift ${i + 1}`;
     if (!k || !k.id) return out.push(`${n} has no id.`);
-    if (ids.has(k.id)) out.push(`Two vouchers share the id ${k.id}.`);
+    if (ids.has(k.id)) out.push(`Two gifts share the id ${k.id}.`);
     ids.add(k.id);
-    if (!k.title) out.push(`Voucher ${i + 1} needs a title.`);
+    if (!k.title) out.push(`Gift ${i + 1} needs a title.`);
     if (!Number.isInteger(k.count) || k.count < 0 || k.count > 60) out.push(`${n} needs a whole number between 0 and 60.`);
     if (k.autoMonths !== undefined && !(Array.isArray(k.autoMonths) && k.autoMonths.length && k.autoMonths.every(m => Number.isInteger(m) && m >= 1 && m <= 12))) out.push(`${n} needs at least one month to use itself in.`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(k.added || '')) out.push(`${n} needs an added date.`);
@@ -38,7 +38,7 @@ export const usedOf = (state, id) => state.events.filter(e => e.item === id).len
 export const leftOf = (state, c) => Math.max(0, c.count - usedOf(state, c.id));
 export const totalLeft = (state, config) => config.vouchers.reduce((n, c) => n + leftOf(state, c), 0);
 
-// The first month this voucher may use itself: the sneaky month, or the month after it was added if that is later.
+// The first month this gift may use itself: the sneaky month, or the month after it was added if that is later.
 export function autoStart(config, c) {
   const next = addMonths(c.added.slice(0, 7), 1);
   return next > config.sneakyFrom ? next : config.sneakyFrom;
@@ -53,7 +53,7 @@ export function redeem(state, c, now, note = '') {
   return e;
 }
 
-// Which vouchers use themselves in month m.
+// Which gifts use themselves in month m.
 // No autoMonths: one every month until they are gone. With autoMonths (such as 3, 6, 9, 12): one in each of those
 // months, and if fewer are left than months to come this year, the early months are skipped so the last one is kept.
 function picks(config, m, left) {
@@ -67,7 +67,7 @@ function picks(config, m, left) {
 // Months spread evenly over the year, ending in December: 4 gives 3, 6, 9, 12.
 export const spread = n => Array.from({ length: Math.min(12, Math.max(1, n)) }, (_, i) => Math.round(12 * (i + 1) / Math.min(12, Math.max(1, n))));
 
-// On the 1st of each month from the sneaky month on, leftover vouchers use themselves.
+// On the 1st of each month from the sneaky month on, leftover gifts use themselves.
 // The app may have been closed for months, so this catches up on every month it missed, and each month only once.
 export function catchUp(state, config, now) {
   const current = monthOf(now), made = [];
@@ -83,7 +83,7 @@ export function catchUp(state, config, now) {
   return made;
 }
 
-// The months in which the vouchers still left would use themselves.
+// The months in which the gifts still left would use themselves.
 export function schedule(state, config, now) {
   const rows = [], left = new Map(config.vouchers.map(c => [c, leftOf(state, c)]));
   let m = addMonths(monthOf(now), 1);
@@ -93,7 +93,7 @@ export function schedule(state, config, now) {
   return rows;
 }
 
-// Whole days until the first leftover voucher uses itself.
+// Whole days until the first leftover gift uses itself.
 export function daysToSneaky(config, now) {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   return Math.round((firstOf(config.sneakyFrom) - today) / 864e5);
@@ -102,7 +102,7 @@ export function daysToSneaky(config, now) {
 const b64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
 const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0)));
 
-// A short code in every email. Pasting it into a new phone puts the used vouchers back.
+// A short code in every email. Pasting it into a new phone puts the used gifts back.
 export const backupCode = state => b64(JSON.stringify([1, state.cursor, state.events.map(e => [e.id, e.item, e.title, e.number, e.at, e.kind === 'auto' ? 1 : 0, e.note])]));
 export function fromBackup(code) {
   const [v, cursor, events] = JSON.parse(unb64(code.replace(/\s/g, '')));

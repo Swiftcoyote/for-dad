@@ -17,7 +17,7 @@ const store = {
 };
 let previewDate = PREVIEW ? new Date(2026, 11, 25, 10) : null;
 const now = () => previewDate ? new Date(previewDate) : new Date();
-let config, letter = null, state, tab = 'home', type = '', fresh = new Set(), busy = false;
+let config, letter = null, state, tab = 'home', fresh = new Set(), busy = false;
 // What to call them, set in data/vouchers.json, so the word can change without touching the code.
 const one = () => esc(config.words.one), many = () => esc(config.words.many);
 const cap = s => s[0].toUpperCase() + s.slice(1);
@@ -48,7 +48,7 @@ async function flush() {
   busy = true;
   let told = 0;
   try {
-    // Each waiting tap is one email. Vouchers that used themselves share one.
+    // Each waiting tap is one email. Gifts that used themselves share one.
     const newAuto = Math.random().toString(36).slice(2, 10), groups = new Map();
     for (const e of state.events.filter(e => !e.sent)) {
       e.mail ||= e.kind === 'dad' ? e.id : newAuto;
@@ -136,10 +136,7 @@ function render() {
   $('nav [data-tab=home] span').textContent = cap(config.words.many);
   $('#total').textContent = left ? `${count(left)} left to use` : 'All used up. Well done!';
   $('#notes').innerHTML = notes();
-  const types = [...new Set(config.vouchers.map(c => c.type).filter(Boolean))];
-  if (!types.includes(type)) type = '';
-  $('#types').innerHTML = types.length > 1 ? ['', ...types].map(t => `<button data-type="${esc(t)}" aria-pressed="${t === type}">${esc(t || 'All')}</button>`).join('') : '';
-  $('#tickets').innerHTML = config.vouchers.filter(c => !type || c.type === type).sort((a, b) => !L.leftOf(state, a) - !L.leftOf(state, b)).map(ticketHTML).join('') || '<p class="empty">Nothing here yet.</p>';
+  $('#tickets').innerHTML = [...config.vouchers].sort((a, b) => !L.leftOf(state, a) - !L.leftOf(state, b)).map(ticketHTML).join('') || '<p class="empty">Nothing here yet.</p>';
   $('#v-used').innerHTML = usedHTML();
   // Leave Help alone while it is open, so a half-pasted code isn't wiped.
   if (tab !== 'help' || !$('#v-help').innerHTML) $('#v-help').innerHTML = helpHTML();
@@ -148,7 +145,7 @@ function render() {
 }
 function go(t) { tab = t; $('#v-help').innerHTML = ''; render(); scrollTo(0, 0); }
 
-/* ---------- using a voucher ---------- */
+/* ---------- using a gift ---------- */
 const sheet = $('#sheet');
 function open(html, cls = '') { sheet.className = cls; sheet.innerHTML = html; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
 
@@ -193,7 +190,6 @@ const steps = [
   ['nav', 'Find your way', 'Used shows what you\'ve cashed in. Help explains it all again, and has my letter.']
 ];
 function tour() {
-  type = '';
   go('home');
   const box = $('#tour'); let i = 0;
   const finish = () => { box.hidden = true; box.innerHTML = ''; removeEventListener('resize', place); document.body.style.overflow = ''; state.toured = true; save(); scrollTo(0, 0); reveal(); };
@@ -223,7 +219,6 @@ document.addEventListener('click', async ev => {
   const b = ev.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.tab) go(d.tab);
-  else if ('type' in d) { type = d.type; render(); }
   else if (d.use) askToUse(d.use);
   else if ('close' in d) { sheet.close(); render(); }
   else if (d.text) sendAsText(state.events.find(e => e.id === d.text));

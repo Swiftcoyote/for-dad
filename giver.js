@@ -15,10 +15,9 @@ function list() {
     <label for="t${i}">Title</label><input type="text" id="t${i}" data-f="title" value="${esc(k.title)}">
     <label for="d${i}">What it says</label><input type="text" id="d${i}" data-f="description" value="${esc(k.description)}">
     <label for="n${i}">How many</label><div class="step"><button data-n="-1" aria-label="One fewer">−</button><input type="number" id="n${i}" data-f="count" min="0" max="60" value="${k.count}"><button data-n="1" aria-label="One more">+</button></div>
-    <label for="y${i}">Type <small>(groups them in the app)</small></label><input type="text" id="y${i}" data-f="type" value="${esc(k.type)}" list="types">
     <div class="two"><label>Colour<select data-f="colour" id="c${i}">${pick(L.COLOURS, k.colour)}</select></label><label>Picture<select data-f="picture" id="p${i}">${pick(L.PICTURES, k.picture)}</select></label></div>
     <div><b>Leftovers use themselves in</b><div class="months">${monthsHTML(k)}</div><button class="link" data-spread>Spread evenly, ending in December</button></div>
-    <button class="link del" data-del>Remove this voucher</button></div>`).join('');
+    <button class="link del" data-del>Remove this gift</button></div>`).join('');
 }
 const today = () => { const d = new Date(); return `${L.monthOf(d)}-${String(d.getDate()).padStart(2, '0')}`; };
 
@@ -82,7 +81,7 @@ document.addEventListener('click', async e => {
   }
   else if ('del' in b.dataset) { const i = Number(box.dataset.i); c.vouchers.splice(i, 1); list(); check(); say(`Removed "${k.title}". Reload the page to undo.`); }
   else if (b.id === 'add') {
-    c.vouchers.push({ id: `voucher-${Date.now().toString(36)}`, title: 'New voucher', description: "It's on me.", count: 1, colour: 'plum', picture: 'gift', type: '', added: today() });
+    c.vouchers.push({ id: `gift-${Date.now().toString(36)}`, title: 'New gift', description: "It's on me.", count: 1, colour: 'plum', picture: 'gift', added: today() });
     list(); check(); const t = $(`#t${c.vouchers.length - 1}`); t.focus(); t.select();
   }
   else if (b.id === 'test') {
@@ -91,7 +90,7 @@ document.addEventListener('click', async e => {
     s.textContent = 'Sending…';
     try {
       const r = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ access_key: c.emailKey, from_name: "For Dad app", subject: 'Test: Dad used a voucher', message: "It works. This is where you'll hear about it when Dad uses a voucher." }) });
+        body: JSON.stringify({ access_key: c.emailKey, from_name: "For Dad app", subject: 'Test: Dad used a gift', message: "It works. This is where you'll hear about it when Dad uses a gift." }) });
       const d = await r.json();
       s.textContent = r.ok && d.success ? "Sent. Check your inbox, and your spam folder too." : `It was refused: ${d.message || d.body?.message || 'check the key'}`;
     } catch { s.textContent = "Couldn't reach the email service. Check your internet and try again."; }
@@ -101,7 +100,7 @@ document.addEventListener('click', async e => {
     const ics = s => String(s).replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n');
     const ev = (d, t) => { const n = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1), f = x => `${x.getFullYear()}${String(x.getMonth() + 1).padStart(2, '0')}${String(x.getDate()).padStart(2, '0')}`;
       return ['BEGIN:VEVENT', `UID:for-dad-${f(d)}`, `DTSTAMP:${f(new Date())}T000000Z`, `DTSTART;VALUE=DATE:${f(d)}`, `DTEND;VALUE=DATE:${f(n)}`, `SUMMARY:${ics(t)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Reminder', 'TRIGGER:PT9H', 'END:VALARM', 'END:VEVENT']; };
-    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Voucher workshop//EN', ...ev(L.firstOf(L.addMonths(rows[0][0], -1)), "Dad's leftover vouchers start using themselves next month"), ...rows.flatMap(([m, t]) => ev(L.firstOf(m), `Dad's vouchers use themselves today: ${t.join(' + ')}`)), 'END:VCALENDAR'];
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Gift workshop//EN', ...ev(L.firstOf(L.addMonths(rows[0][0], -1)), "Dad's leftover gifts start using themselves next month"), ...rows.flatMap(([m, t]) => ev(L.firstOf(m), `Dad's gifts use themselves today: ${t.join(' + ')}`)), 'END:VCALENDAR'];
     // Calendar files want lines of 75 bytes or less, with the rest on lines that start with a space.
     const fold = s => { let out = '', n = 0; for (const ch of s) { const w = new TextEncoder().encode(ch).length; if (n + w > 74) { out += '\r\n '; n = 1; } out += ch; n += w; } return out; };
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([lines.map(fold).join('\r\n') + '\r\n'], { type: 'text/calendar' })), download: 'for-dad.ics' });
