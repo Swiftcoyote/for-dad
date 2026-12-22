@@ -6,7 +6,11 @@ const wire = [[0, 60], [50, 82], [100, 92], [150, 84], [200, 64], [250, 84], [30
 const bulbs = ['#ff5a68', '#ffd257', '#53d19a', '#6cb6ff'];
 const stars = [[40, 170], [90, 130], [330, 140], [365, 220], [70, 330], [300, 330], [25, 260], [375, 370], [150, 150], [245, 125], [120, 385], [350, 440]];
 export const tree = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-7 0H7v18H-7z" fill="#4a2a18"/><path d="M0-120C10-96 22-84 34-78 26-76 22-76 18-76 30-52 40-44 52-38 42-34 34-34 28-35 38-14 50-6 62 0H-62C-50-6-38-14-28-35-34-34-42-34-52-38-40-44-30-52-18-76-22-76-26-76-34-78-22-84-10-96 0-120z" fill="#0f4a39"/><path d="M0-120C10-96 22-84 34-78 26-76 22-76 18-76 30-52 40-44 52-38 42-34 34-34 28-35 38-14 50-6 62 0H8C20-40 14-80 0-120z" fill="#0a3529"/><path d="M0-120C10-96 22-84 34-78 20-72 14-84 2-80S-18-74-34-78C-22-84-10-96 0-120z" fill="#fff"/></g>`;
-const ticket = (c, t, x, y, r, d) => `<g class="fly" style="--x:${x}px;--y:${y}px;--r:${r}deg;--d:${d}s"><path d="M140 500h120v18a8 8 0 0 0 0 16v18H140v-18a8 8 0 0 0 0-16z" fill="#fff"/><path d="M148 508h76v36h-76z" fill="${c}"/><path d="M232 504v44" stroke="#9db0a6" stroke-width="2" stroke-dasharray="4 4"/><text x="186" y="533" text-anchor="middle" font-family="Alfa" font-size="18" fill="#fff">${t}</text></g>`;
+// Plain on purpose: what the gifts are stays a surprise, and nothing here changes when a gift is added.
+const star = '<path d="M186 509l5.3 9.7 10.9 2-7.6 8 1.4 11-10-4.8-10 4.8 1.4-11-7.6-8 10.9-2z" fill="#ffd257"/>';
+const bow = '<path d="M184 527l-13 14 8-1 3 5 6-16zM188 527l13 14-8-1-3 5-6-16z" fill="#eeb42d"/><path d="M186 524c-9-12-24-15-25-9v15c1 6 16 3 25-6 9 9 24 12 25 6v-15c-1-6-16-3-25 9z" fill="#ffd257"/><rect x="181" y="518" width="10" height="11" rx="3.5" fill="#eeb42d"/>';
+const ticket = ([c, x, y, r], i) => `<g class="fly" style="--x:${x}px;--y:${y}px;--r:${r}deg;--d:${.1 + i * .1}s"><path d="M140 500h120v18a8 8 0 0 0 0 16v18H140v-18a8 8 0 0 0 0-16z" fill="#fff"/><path d="M148 508h76v36h-76z" fill="${c}"/><path d="M232 504v44" stroke="#9db0a6" stroke-width="2" stroke-dasharray="4 4"/>${i % 2 ? bow : star}</g>`;
+const tickets = [['#1b3a78', 0, -318, -4], ['#b81d2c', -84, -240, -13], ['#14644c', 84, -246, 12], ['#6a2360', -88, -138, -20], ['#b81d2c', 90, -144, 19]];
 
 const scene = `<svg class="scene" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
 <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#0b1d42"/><stop offset="1" stop-color="#3f5da3"/></linearGradient><radialGradient id="gl"><stop stop-color="#fff3b8"/><stop offset=".35" stop-color="#ffd257" stop-opacity=".65"/><stop offset="1" stop-color="#ffd257" stop-opacity="0"/></radialGradient></defs>
@@ -21,7 +25,7 @@ ${tree(12, 640, 1.15)}${tree(394, 650, 1.25)}
 <circle class="glow" cx="200" cy="545" r="270" fill="url(#gl)"/>
 <ellipse cx="205" cy="644" rx="110" ry="12" fill="#b4c6ee"/>
 <g class="box">
-${ticket('#b81d2c', 'Rent', -92, -150, -20, .1)}${ticket('#14644c', 'Rogers', 92, -165, 18, .22)}${ticket('#1b3a78', 'Bell', 0, -245, -4, .34)}
+${tickets.map(ticket).join('')}
 <path d="M112 552h176v92H112z" fill="#c3202f"/><path d="M200 552h88v92h-88z" fill="#a31725"/><path d="M184 552h32v92h-32z" fill="#ffd257"/><path d="M200 552h16v92h-16z" fill="#eeb42d"/>
 <g class="lid"><path d="M102 522h196v34H102z" fill="#e33b4a"/><path d="M200 522h98v34h-98z" fill="#c3202f"/><path d="M184 522h32v34h-32z" fill="#ffd257"/><path d="M200 520c-58-2-70-46-42-50s42 26 42 50c0-24 14-54 42-50s16 48-42 50z" fill="none" stroke="#ffd257" stroke-width="13"/><circle cx="200" cy="518" r="11" fill="#eeb42d"/></g>
 <g transform="rotate(-7 146 596)"><path d="M118 580h52l12 14-12 14h-52z" fill="#fff"/><circle cx="173" cy="594" r="3" fill="#a31725"/><text x="143" y="600" text-anchor="middle" font-family="Kalam" font-size="17" fill="#1c2a4d">Dad</text></g></g>
