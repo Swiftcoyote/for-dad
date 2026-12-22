@@ -49,22 +49,31 @@ ${locked || finale ? `<g class="santa${finale ? ' tied' : ''}"><path d="M200 534
 </svg>`;
 
 // found and total are the count. finale is the first time they are all found: the scroll comes untied by itself.
-export function openEgg(box, { lastDay, starts, found, total, done, finale }) {
+export function openEgg(box, { lastDay, starts, months, found, total, done, finale }) {
   const more = total - found;
   const says = !done ? `You found me, Dad. Find ${more} more ${more === 1 ? 'surprise' : 'surprises'} in your gifts to open my scroll.` : finale ? 'You found every surprise, Dad. My scroll is yours.' : 'You found me, Dad.';
   box.innerHTML = `${scene(!done, finale, found, total)}<canvas></canvas><div class="hello"><h1>Ho ho ho!</h1><p>${says}</p></div>
     <div class="go">${done ? '<button class="btn" data-egg="scroll">Read Santa\'s scroll</button>' : ''}<button class="btn quiet" data-egg="close">Back to my gifts</button></div>
     <div class="fine" hidden><article><h2 tabindex="-1">The Fine Print</h2><ol>
-      <li>These gifts belong to one person only: Dad.</li>
+      <li>The use of these gifts is required.</li>
       <li>They can't be refused, returned, or forgotten.</li>
-      <li>Any gift not used by ${lastDay} will use itself, starting in ${starts}, whether Dad likes it or not.</li>
+      <li>Any gift not used by ${lastDay} will be used automatically, starting in ${starts}.</li>
+      <li>Whether you like it or not, the automated system cannot be undone, turned off or reset.</li>
       <li>Leftover gifts take turns, on the 1st of the month, until every last one is gone.</li>
+      <li><button class="show" data-egg="plan">Show the consumption schedule</button></li>
       <li>No appeals. Hugs accepted.</li></ol>
-      <p class="witness">Witnessed by Santa</p></article><button class="btn" data-egg="close">Fine, you got me</button></div>`;
+      <p class="witness">Witnessed by Santa</p></article><button class="btn" data-egg="close">Fine, you got me</button></div>
+    <div class="fine plan" hidden><article><h2 tabindex="-1">The Consumption Schedule</h2>${months.length ? `<p>These are the gifts you have left. Use one yourself, and it comes off this list.</p>
+      ${months.map(m => `<h3>${m.date}</h3><ul>${m.gifts.map(g => `<li class="${g.colour}">${g.title}</li>`).join('')}</ul>`).join('')}` : '<p>Every last gift is used. There is nothing left to schedule.</p>'}</article>
+      <button class="btn" data-egg="rules">Back to the fine print</button></div>`;
   box.classList.toggle('finale', !!finale);
   box.showModal();
   const s = snow(box.querySelector('canvas'));
   if (done) box.querySelector('[data-egg=scroll]').onclick = () => { box.classList.add('read'); box.querySelector('.fine').hidden = false; box.querySelector('.fine h2').focus(); };
+  const [rules, plan] = box.querySelectorAll('.fine');
+  const swap = (from, to, focus) => { from.hidden = true; to.hidden = false; to.querySelector(focus).focus(); };
+  box.querySelector('[data-egg=plan]').onclick = () => { swap(rules, plan, 'h2'); plan.scrollTop = 0; };
+  box.querySelector('[data-egg=rules]').onclick = () => swap(plan, rules, '.show');
   box.querySelectorAll('[data-egg=close]').forEach(b => { b.onclick = () => box.close(); });
   box.addEventListener('close', () => { s.stop(); box.classList.remove('read'); box.innerHTML = ''; }, { once: true });
 }

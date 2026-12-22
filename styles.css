@@ -230,4 +230,11 @@ dialog[open]{animation:up .28s cubic-bezier(.2,.9,.3,1)}
 #egg .fine li{margin-bottom:.6rem}
 #egg .fine li::marker{font-weight:700}
 #egg .witness{font:400 1.3rem/1.4 Kalam,cursive;text-align:right;margin-top:.4rem}
+#egg .fine .show{font:inherit;font-weight:700;text-align:left;color:var(--berry);background:none;border:0;padding:0 0 .5rem;min-height:44px;vertical-align:top;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
+#egg .fine[hidden]{display:none}
+#egg .plan h2{font-size:clamp(1.3rem,7vw,1.8rem)}
+#egg .plan h3{font-size:1.15rem;margin:1rem 0 .3rem;padding-top:.8rem;border-top:2px dashed #e0c385}
+#egg .plan ul{list-style:none;margin:0;padding:0}
+#egg .plan li{display:flex;gap:.6rem;align-items:baseline;margin-bottom:.35rem}
+#egg .plan li::before{content:'';flex:none;width:.75rem;height:.75rem;border-radius:50%;background:var(--c)}
 #egg .fine .btn{max-width:560px;margin:auto}

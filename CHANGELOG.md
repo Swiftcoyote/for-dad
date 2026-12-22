@@ -2,6 +2,10 @@
 
 The version says how finished the app is. The build number goes up by one with every update and never resets.
 
+## 0.1, build 16
+
+- Santa's scroll has new fine print, and rule 6 opens a schedule of the gifts that are left.
+
 ## 0.1, build 15
 
 - The example in the note box is an amount, "For example, $80," instead of a month, and Help matches. The Used page already shows the date.
