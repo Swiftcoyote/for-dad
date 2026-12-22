@@ -2,6 +2,10 @@
 
 The version says how finished the app is. The build number goes up by one with every update and never resets.
 
+## 0.1, build 15
+
+- The example in the note box is an amount, "For example, $80," instead of a month, and Help matches. The Used page already shows the date.
+
 ## 0.1, build 14
 
 - Words start out bigger. The button in Help says "Make the words smaller," and a phone that already chose a size keeps it.
