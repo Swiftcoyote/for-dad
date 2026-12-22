@@ -4,7 +4,7 @@ The version says how finished the app is. The build number goes up by one with e
 
 ## 0.1, build 5
 
-- The app is now called Gifts for Dad: Home screen, opening, list and emails.
+- The app is now called Gifts for Dad: Home screen, opening and emails. The list is still Dad's gift book.
 
 ## 0.1, build 4
 

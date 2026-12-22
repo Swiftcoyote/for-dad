@@ -132,6 +132,7 @@ function helpHTML() {
 function render() {
   if (!state || !config) return;
   const left = L.totalLeft(state, config);
+  $('header h1').textContent = `Dad's ${config.words.one} book`;
   $('nav [data-tab=home] span').textContent = cap(config.words.many);
   $('#total').textContent = left ? `${count(left)} left to use` : 'All used up. Well done!';
   $('#notes').innerHTML = notes();
