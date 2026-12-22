@@ -2,6 +2,11 @@
 
 The version says how finished the app is. The build number goes up by one with every update and never resets.
 
+## 0.1, build 19
+
+- Using a gift tears the bottom off its ticket and shows the next one underneath, with one less in the deck.
+- The last one of a kind leaves its torn top piece behind, stamped USED.
+
 ## 0.1, build 18
 
 - The letter has new words.
