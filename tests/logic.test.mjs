@@ -80,6 +80,13 @@ test('emails: one per tap, one for a batch that used itself', () => {
   assert.match(L.emailFor(box[0], s, c).message, /March please/);
 });
 
+test('the secret phrase comes first, and is left out when there is none', () => {
+  const s = L.emptyState(), c = config(); L.redeem(s, rent(c), D(2027, 2, 1));
+  assert.match(L.emailFor(s.events, s, c, '', 'Red socks').message, /^Secret phrase: Red socks\n\nDad just cashed in/);
+  assert.match(L.emailFor(s.events, s, c, '', null).message, /^Dad just cashed in/);
+});
+test('the phrase in the file is locked', () => { const p = config().phrase; if (p !== undefined) assert.deepEqual(Object.keys(p), ['locked']); });
+
 test('broken files are caught', () => {
   assert.ok(L.problems(null).length);
   const c = config(); c.vouchers[1].id = c.vouchers[0].id; c.vouchers[0].count = 1.5;

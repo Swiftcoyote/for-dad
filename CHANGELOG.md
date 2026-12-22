@@ -2,6 +2,10 @@
 
 The version says how finished the app is. The build number goes up by one with every update and never resets.
 
+## 0.1, build 12
+
+- Every real email can start with a secret phrase, so a fake is easy to spot. It's locked like the letter, and the workshop has a box to change it.
+
 ## 0.1, build 11
 
 - New pictures: a TV for Bell, and a lamp in place of the little TV under the insurance umbrella.

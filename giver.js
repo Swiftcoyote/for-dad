@@ -3,7 +3,7 @@ import { KEY_STORE, keyFrom, lock, unlock } from './lock.js';
 const $ = q => document.querySelector(q);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const FILE = 'data/vouchers.json';
-let c, plain = null, key = '', sure = false;
+let c, plain = null, key = '', phrase = '', sure = false;
 
 const NAMES = { berry: 'Red', pine: 'Green', night: 'Blue', plum: 'Purple', house: 'House', phone: 'Phone', tv: 'TV', bell: 'Bell', bulb: 'Lights', car: 'Car', fork: 'Dinner', umbrella: 'Umbrella', gift: 'Present' };
 const pick = (list, v) => list.map(x => `<option value="${x}"${x === v ? ' selected' : ''}>${NAMES[x]}</option>`).join('');
@@ -30,8 +30,15 @@ function plan() {
 }
 const monthName = m => L.firstOf(m).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' });
 
+// Scrambles the letter and the phrase again before anything is saved.
+async function relock() {
+  if (!key) return;
+  c.letter = await lock(plain, key);
+  const p = phrase.trim();
+  if (p) c.phrase = await lock(p, key); else delete c.phrase;
+}
 async function check() {
-  if (key && plain) c.letter = await lock(plain, key);
+  await relock();
   const p = L.problems(c), bad = p.length > 0;
   $('#bad').innerHTML = bad ? `<div class="bad">${p.map(esc).join('<br>')}</div>` : '';
   $('#save').disabled = bad;
@@ -50,8 +57,9 @@ function editUrl() {
 async function openLetter(k, asked) {
   plain = await unlock(c.letter, k); key = plain && c.letter.locked ? k : '';
   $('#openletter').hidden = !plain; $('#lockedletter').hidden = !!plain;
+  $('#openphrase').hidden = !key; $('#lockedphrase').hidden = !!key;
   if (!plain) { if (asked) say("That link didn't work. Copy all of it and try again."); return; }
-  if (key) localStorage.setItem(KEY_STORE, key);
+  if (key) { localStorage.setItem(KEY_STORE, key); phrase = c.phrase?.locked ? await unlock(c.phrase, key) || '' : ''; $('#phrase').value = phrase; }
   for (const f of ['greeting', 'closing', 'signature']) $(`#${f}`).value = plain[f] || '';
   $('#paras').value = plain.paragraphs.join('\n\n');
 }
@@ -62,6 +70,7 @@ document.addEventListener('input', e => {
   if (f) { const k = c.vouchers[e.target.closest('.edit').dataset.i]; k[f] = f === 'count' ? (e.target.value === '' ? NaN : Number(e.target.value)) : e.target.value; }
   else if (id === 'paras') plain.paragraphs = e.target.value.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
   else if (['greeting', 'closing', 'signature'].includes(id)) plain[id] = e.target.value;
+  else if (id === 'phrase') phrase = e.target.value;
   else if (id === 'emailKey') c.emailKey = e.target.value.trim();
   else if (id === 'one' || id === 'many') c.words[id] = e.target.value.trim();
   else if (id === 'sneakyFrom') c.sneakyFrom = e.target.value;
@@ -90,7 +99,7 @@ document.addEventListener('click', async e => {
     s.textContent = 'Sending…';
     try {
       const r = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ access_key: c.emailKey, from_name: "Gifts for Dad", subject: 'Test: Dad used a gift', message: "It works. This is where you'll hear about it when Dad uses a gift." }) });
+        body: JSON.stringify({ access_key: c.emailKey, from_name: "Gifts for Dad", subject: 'Test: Dad used a gift', message: L.withPhrase(phrase.trim(), "It works. This is where you'll hear about it when Dad uses a gift.") }) });
       const d = await r.json();
       s.textContent = r.ok && d.success ? "Sent. Check your inbox and your spam folder." : `It was refused: ${d.message || d.body?.message || 'Check the key.'}`;
     } catch { s.textContent = "Couldn't reach the email service. Check your internet and try again."; }
@@ -112,7 +121,7 @@ document.addEventListener('click', async e => {
     localStorage.removeItem('for-dad'); await caches.delete('for-dad-mail'); say('Done. Open the app to unwrap it again.');
   }
   else if (b.id === 'save') {
-    if (key && plain) c.letter = await lock(plain, key);
+    await relock();
     let copied = true; try { await navigator.clipboard.writeText(text()); } catch { copied = false; }
     const url = editUrl(), d = $('#sheet');
     d.innerHTML = `<div class="in"><h2>${copied ? 'Copied. Now paste it on GitHub.' : 'Copy this, then paste it on GitHub.'}</h2>

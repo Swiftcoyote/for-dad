@@ -14,6 +14,10 @@ A Christmas present that lives on Dad's phone. He cashes in a gift, and you get 
 
 The letter in `data/vouchers.json` is scrambled. The private link is the app's address with `#k=` and a key on the end, and it only has to be opened once on each phone. Keep the link out of this repository. To change the letter, open the workshop on a phone that has used the private link. Everything else here is public.
 
+## The secret phrase
+
+The email key is public, so anyone could send you a lookalike email. Real ones start with your secret phrase, which is `phrase` in `data/vouchers.json`, scrambled with the same key as the letter. Only phones that have used the private link can add it. Set or change it in the workshop, under **Emails to you**, and never type it into the file yourself.
+
 ## Change gifts
 
 Use `giver.html`, or edit `data/vouchers.json` directly. `count` is the total you have ever given, so add to it to give more. Never change a gift's `id`, because that is how his phone remembers what he used.
