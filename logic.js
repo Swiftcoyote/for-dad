@@ -1,7 +1,7 @@
 // The rules of the gift book. No screen code in here, so it can be tested on its own.
 
 export const COLOURS = ['berry', 'pine', 'night', 'plum'];
-export const PICTURES = ['house', 'phone', 'bell', 'bulb', 'car', 'fork', 'gift'];
+export const PICTURES = ['house', 'phone', 'bell', 'bulb', 'car', 'fork', 'umbrella', 'gift'];
 
 export const monthOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 export const addMonths = (ym, n) => {

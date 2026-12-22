@@ -19,6 +19,16 @@
       "added": "2026-12-25"
     },
     {
+      "id": "tenant-insurance",
+      "title": "One Year of Free Tenant Insurance",
+      "description": "Everything in our home, covered for a year. It's on me.",
+      "count": 1,
+      "colour": "plum",
+      "picture": "umbrella",
+      "added": "2026-12-25",
+      "autoMonths": [9]
+    },
+    {
       "id": "half-bell-bill",
       "title": "50% Off Your Bell Bill",
       "description": "Send me the bill, and I'll pay half.",

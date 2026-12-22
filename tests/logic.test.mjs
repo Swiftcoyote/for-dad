@@ -97,13 +97,19 @@ test('2028 plan: rent every month, bills in their own months, sharing only Decem
   assert.deepEqual(bell.filter(m => rogers.includes(m)), ['2028-12']);
 });
 test('bills he already used come off the front, so December always has one', () => {
-  const s = L.emptyState(), c = config(), bell = c.vouchers[1];
+  const s = L.emptyState(), c = config(), bell = c.vouchers.find(x => x.id === 'half-bell-bill');
   L.redeem(s, bell, D(2027, 5, 1)); L.redeem(s, bell, D(2027, 6, 1));
   assert.deepEqual(months(s, c, 'half-bell-bill'), ['2028-09', '2028-12']);
   L.redeem(s, bell, D(2027, 7, 1));
   assert.deepEqual(months(s, c, 'half-bell-bill'), ['2028-12']);
   L.catchUp(s, c, D(2028, 11, 30)); assert.equal(L.leftOf(s, bell), 1);
   L.catchUp(s, c, D(2028, 12, 1)); assert.equal(L.leftOf(s, bell), 0);
+});
+test('the insurance gift uses itself once, in its renewal month', () => {
+  const s = L.emptyState(), c = config();
+  assert.deepEqual(months(s, c, 'tenant-insurance'), ['2028-09']);
+  L.redeem(s, c.vouchers.find(x => x.id === 'tenant-insurance'), D(2027, 9, 1));
+  assert.deepEqual(months(s, c, 'tenant-insurance'), []);
 });
 test('spreading evenly always ends in December', () => {
   assert.deepEqual(L.spread(4), [3, 6, 9, 12]); assert.deepEqual(L.spread(1), [12]); assert.deepEqual(L.spread(2), [6, 12]);

@@ -81,7 +81,7 @@ async function sendAsText(e) {
 function useBy(c) {
   const start = L.autoStart(config, c), last = new Date(L.firstOf(start) - 864e5);
   if (L.monthOf(now()) < start) return `Use by ${long(last)}`;
-  return `The next one uses itself on ${long(L.firstOf(L.schedule(state, config, now()).find(r => r.item === c).month))}`;
+  return `${c.count === 1 ? 'It' : 'The next one'} uses itself on ${long(L.firstOf(L.schedule(state, config, now()).find(r => r.item === c).month))}`;
 }
 
 function notes() {
@@ -99,7 +99,7 @@ function ticketHTML(c) {
     <div class="words"><h2>${esc(c.title)}</h2><p>${esc(c.description)}</p></div></div>
     <div class="stub"><div class="left"><b>${left}</b><span>${left ? 'left to use' : 'left. All used up!'}${left ? `<small>${useBy(c)}</small>` : ''}</span></div>
     <div class="pips" aria-hidden="true">${Array.from({ length: c.count }, (_, i) => `<i${i < left ? '' : ' class="gone"'}></i>`).join('')}</div>
-    ${left ? `<button class="btn" data-use="${esc(c.id)}">Use one</button>` : ''}</div></article>`;
+    ${left ? `<button class="btn" data-use="${esc(c.id)}">${c.count === 1 ? 'Use it' : 'Use one'}</button>` : ''}</div></article>`;
 }
 
 function usedHTML() {
@@ -151,7 +151,7 @@ function open(html, cls = '') { sheet.className = cls; sheet.innerHTML = html; i
 
 function askToUse(id) {
   const c = config.vouchers.find(x => x.id === id); if (!c) return;
-  open(`<div class="in"><h2 tabindex="-1" autofocus>Use "${esc(c.title)}"?</h2><p>You have ${L.leftOf(state, c)} left. I'll get an email that you've used one.</p>
+  open(`<div class="in"><h2 tabindex="-1" autofocus>Use "${esc(c.title)}"?</h2><p>${c.count === 1 ? "There's just one of these. I'll get an email that you've used it." : `You have ${L.leftOf(state, c)} left. I'll get an email that you've used one.`}</p>
     <div class="stack"><label for="note">Add a note <small>(only if you want to)</small></label><textarea id="note" rows="2" maxlength="300" placeholder="For example, March"></textarea>
     <button class="btn" id="yes">Yes, use it</button><button class="btn quiet" data-close>Not yet</button></div></div>`, colour(c));
   $('#yes').onclick = () => {
@@ -161,7 +161,7 @@ function askToUse(id) {
     const kept = save();
     const how = PREVIEW ? 'This is a preview, so no email was sent.' : !kept ? "This phone couldn't save it, so please tell me yourself." : navigator.onLine ? 'Sending me an email now…' : "You're offline, so it will send itself when your phone is back online.";
     open(`<div class="stampbox"><div class="panel">${picture(c.picture)}</div><div class="stamp">USED</div></div>
-      <div class="in"><h2>Done. Enjoy it, Dad.</h2><p>${esc(c.title)}. You have ${L.leftOf(state, c)} left.</p><p id="sent" role="status"><b>${how}</b></p>
+      <div class="in"><h2>Done. Enjoy it, Dad.</h2><p>${esc(c.title)}.${c.count === 1 ? '' : ` You have ${L.leftOf(state, c)} left.`}</p><p id="sent" role="status"><b>${how}</b></p>
       <div class="stack">${PREVIEW ? '' : '<button class="btn quiet text">Send me a text too</button>'}<button class="btn" data-close>Back to my ${many()}</button></div></div>`, colour(c));
     const t = sheet.querySelector('.text'); if (t) t.onclick = () => sendAsText(e);
     render(); flush();
