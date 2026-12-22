@@ -23,4 +23,13 @@ self.addEventListener('fetch', e => {
     return r && r.ok ? r : saved;
   })());
 });
-self.addEventListener('sync', e => { if (e.tag === 'mail') e.waitUntil(sendWaiting()); });
+// Android wakes this when the signal is back, often a little before the internet works. After a failure Android
+// waits minutes before asking again, so try a few times now. Then tell the app, if it is open.
+async function mail() {
+  for (const s of [3, 7, 15, 30, 0]) {
+    try { await sendWaiting(); break; } catch (err) { if (!s) throw err; }
+    await new Promise(r => setTimeout(r, s * 1000));
+  }
+  for (const c of await self.clients.matchAll()) c.postMessage('mail');
+}
+self.addEventListener('sync', e => { if (e.tag === 'mail') e.waitUntil(mail()); });

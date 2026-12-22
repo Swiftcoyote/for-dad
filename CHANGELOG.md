@@ -2,6 +2,11 @@
 
 The version says how finished the app is. The build number goes up by one with every update and never resets.
 
+## 0.1, build 20
+
+- A gift used offline sends its email by itself once the internet is back, with no refresh, even if the first try fails.
+- The yellow "waiting to be sent" box goes away as soon as the email is sent.
+
 ## 0.1, build 19
 
 - Using a gift tears the bottom off its ticket and shows the next one underneath, with one less in the deck.
