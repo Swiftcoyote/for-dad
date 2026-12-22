@@ -2,6 +2,10 @@
 
 The version says how finished the app is. The build number goes up by one with every update and never resets.
 
+## 0.1, build 3
+
+- Emails are switched on.
+
 ## 0.1, build 2
 
 - The letter is locked. Only the private link opens it.
