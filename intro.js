@@ -81,7 +81,7 @@ let current = null;
 export function playIntro(root, letter, esc) {
   current?.();
   root.hidden = false; root.className = '';
-  root.innerHTML = `${scene}<canvas></canvas><div class="hello"><h1>For Dad</h1><p>There's something here for you.</p></div>
+  root.innerHTML = `${scene}<canvas></canvas><div class="hello"><h1>Gifts for Dad</h1><p>There's something here for you.</p></div>
     <button class="btn go">Open your present</button><div id="letter"><article>${letterHTML(letter, esc)}</article><button class="btn next">Show the whole letter</button></div><button class="snd" hidden>Sound off</button>`;
   const s = snow(root.querySelector('canvas')), $ = q => root.querySelector(q), art = $('article'), next = $('.next'), snd = $('.snd');
   let alive = true, music = null, muted = false, all = false;
