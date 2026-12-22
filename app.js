@@ -203,7 +203,14 @@ const found = p => { L.find(state, p); save(); return L.hunt(state, config); };
 function santa(finale) {
   const h = L.hunt(state, config);
   // Once the scroll has been opened, a gift added later doesn't tie it up again.
-  openEgg($('#egg'), { ...h, done: h.done || state.scrollSeen, finale, lastDay: long(L.firstOf(config.sneakyFrom) - 864e5), starts: monthName(L.firstOf(config.sneakyFrom)) });
+  // The 2028 dates of the gifts he still has, one entry for each month.
+  const months = [];
+  for (const { month, item } of L.schedule(state, config, now())) {
+    const date = long(L.firstOf(month));
+    if (months.at(-1)?.date !== date) months.push({ date, gifts: [] });
+    months.at(-1).gifts.push({ title: esc(item.title), colour: colour(item) });
+  }
+  openEgg($('#egg'), { ...h, months, done: h.done || state.scrollSeen, finale, lastDay: long(L.firstOf(config.sneakyFrom) - 864e5), starts: monthName(L.firstOf(config.sneakyFrom)) });
 }
 // The first time every surprise is found, Santa comes by himself, as soon as nothing else is open.
 function finale() {
