@@ -127,6 +127,7 @@ function helpHTML() {
   <div class="sheetlike stack"><h2>More</h2>
     <button class="btn quiet" data-do="big">${document.documentElement.classList.contains('bigger') ? 'Make the words smaller' : 'Make the words bigger'}</button>
     ${letter ? '<button class="btn quiet" data-do="letter">Read my letter</button><button class="btn quiet" data-do="intro">Open the present again</button>' : ''}</div>
+  <p class="riddle">A jolly old fellow is trying to hide. Knock five times on the chimney to see who's inside.</p>
   <p class="ver">Version ${VERSION}, build ${BUILD}</p>`;
 }
 
