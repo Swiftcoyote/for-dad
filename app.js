@@ -6,7 +6,7 @@ import { play, tapped } from './surprises.js';
 import { exchange, forget } from './mail.js';
 import { leaveCopy, nudgeFor, isNudgeDay, phoneCode, show, signOff, signUp } from './nudge.js';
 import { KEY_STORE, keyFrom, unlock } from './lock.js';
-import { VERSION, BUILD } from './version.js';
+import { EDITION, VERSION, BUILD } from './version.js';
 
 const $ = q => document.querySelector(q);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -64,7 +64,7 @@ async function flush() {
     save();
     // Without the private link's key there is no phrase, but the email still goes.
     const phrase = config.phrase?.locked ? await unlock(config.phrase, savedKey()) : '';
-    const mails = [...groups].map(([id, ev]) => ({ id, body: { access_key: config.emailKey, from_name: 'Gifts for Dad', ...L.emailFor(ev, state, config, `Version ${VERSION}, build ${BUILD}`, phrase) } }));
+    const mails = [...groups].map(([id, ev]) => ({ id, body: { access_key: config.emailKey, from_name: 'Gifts for Dad', ...L.emailFor(ev, state, config, `${EDITION}\nVersion ${VERSION}, build ${BUILD}`, phrase) } }));
     const sent = await exchange(mails);
     for (const id of sent) for (const e of groups.get(id) || []) { e.sent = changed = true; if (e.kind === 'dad') told++; }
     if (sent.length && save()) await forget(sent);
@@ -227,7 +227,7 @@ function helpHTML() {
     ${canNudge() ? `<button class="btn quiet" data-do="${nudgesOn() ? 'stopnudge' : 'nudge'}">${nudgesOn() ? 'Turn off reminders' : 'Turn on reminders'}</button>` : ''}
     ${letter ? '<button class="btn quiet" data-do="letter">Read my letter</button><button class="btn quiet" data-do="intro">Open the present again</button>' : ''}</div>
   <p class="riddle">${RIDDLES[L.hunt(state, config).next] || "You found every surprise. Knock on the chimney five times whenever you'd like to see Santa again."}</p>
-  <p class="ver">Version ${VERSION}, build ${BUILD}</p>`;
+  <p class="ver"><b>${EDITION}</b>Version ${VERSION}, build ${BUILD}</p>`;
 }
 
 function render() {

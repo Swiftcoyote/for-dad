@@ -42,7 +42,7 @@ The house, umbrella, TV, phone, popcorn and parcel pictures each hide one. Santa
 
 ## Versions
 
-The version and build number live in `version.js` and show at the bottom of Help. Raise `BUILD` by one with every update to the app, and add a line to `CHANGELOG.md`. Changing only the gift list needs no new build.
+The edition, version and build number live in `version.js` and show at the bottom of Help. Raise `BUILD` by one with every update to the app, and add a line to `CHANGELOG.md`. Changing only the gift list needs no new build.
 
 ## Test
 
