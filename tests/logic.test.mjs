@@ -8,9 +8,12 @@ const D = (y, m, d) => new Date(y, m - 1, d, 12);
 
 test('the gift file is valid', () => assert.deepEqual(L.problems(config()), []));
 
-test('nothing uses itself during 2027', () => {
+test('nothing uses itself until Christmas Day 2027', () => {
   const s = L.emptyState();
-  assert.equal(L.catchUp(s, config(), D(2027, 12, 31)).length, 0);
+  assert.equal(L.catchUp(s, config(), new Date(2027, 11, 24, 23, 59)).length, 0);
+  assert.equal(L.daysToSneaky(config(), D(2027, 12, 24)), 1);
+  const made = L.catchUp(s, config(), new Date(2027, 11, 25, 0, 1));
+  assert.deepEqual(made.map(e => [e.item, L.monthOf(new Date(e.at))]), [['free-rent', '2028-01'], ['half-rogers-bill', '2028-01']]);
 });
 
 test('twelve untouched rents go one a month through 2028, then stop', () => {
@@ -93,7 +96,7 @@ test('broken files are caught', () => {
   assert.equal(L.problems(c).length, 2);
 });
 
-const months = (s, c, id) => L.schedule(s, c, D(2027, 12, 31)).filter(r => r.item.id === id).map(r => r.month);
+const months = (s, c, id) => L.schedule(s, c, D(2027, 12, 24)).filter(r => r.item.id === id).map(r => r.month);
 test('2028 plan: rent every month, bills in their own months, sharing only December', () => {
   const s = L.emptyState(), c = config();
   assert.equal(months(s, c, 'free-rent').length, 12);
@@ -114,8 +117,8 @@ test('bills he already used come off the front, so December always has one', () 
   assert.deepEqual(months(s, c, 'half-bell-bill'), ['2028-09', '2028-12']);
   L.redeem(s, bell, D(2027, 7, 1));
   assert.deepEqual(months(s, c, 'half-bell-bill'), ['2028-12']);
-  L.catchUp(s, c, D(2028, 11, 30)); assert.equal(L.leftOf(s, bell), 1);
-  L.catchUp(s, c, D(2028, 12, 1)); assert.equal(L.leftOf(s, bell), 0);
+  L.catchUp(s, c, D(2028, 11, 23)); assert.equal(L.leftOf(s, bell), 1);
+  L.catchUp(s, c, D(2028, 11, 24)); assert.equal(L.leftOf(s, bell), 0);
 });
 test('the insurance gift uses itself once, in its renewal month', () => {
   const s = L.emptyState(), c = config();

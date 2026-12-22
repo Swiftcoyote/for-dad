@@ -1,0 +1,33 @@
+# Wakes up the phones on reminder days. "Run workflow" sends a test right now.
+name: Reminders
+on:
+  schedule:
+    # 9:17 or 10:17 in the morning in Toronto, and again later in case the first run was skipped.
+    - cron: '17 14 * * *'
+    - cron: '47 17 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: reminders
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    env:
+      TZ: America/Toronto
+    steps:
+      - uses: actions/checkout@v5
+      - name: Send
+        env:
+          DADS_PHONE: ${{ secrets.DADS_PHONE }}
+          MY_PHONE: ${{ secrets.MY_PHONE }}
+        run: node tools/remind.mjs ${{ github.event_name == 'workflow_dispatch' && 'test' || '' }}
+      # Remembers the day, so it is never sent twice. This also keeps the schedule alive: GitHub turns it off after
+      # 60 days with no changes to a public repository.
+      - name: Remember the day
+        if: always()
+        run: |
+          git diff --quiet data/last-reminder.txt && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Reminder sent" data/last-reminder.txt
+          git pull --rebase && git push

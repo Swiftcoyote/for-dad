@@ -24,9 +24,17 @@ Use `giver.html`, or edit `data/vouchers.json` directly. `count` is the total yo
 
 ## How the sneaky part works
 
-From the month in `sneakyFrom`, leftover gifts use themselves on the 1st. A gift with no `autoMonths` goes one a month until they are gone. One with `autoMonths`, such as `[3, 6, 9, 12]`, goes one in each of those months. If he has already used some, the early months are skipped, so there is always one for the last month. His phone does the counting, so the app shows it, and emails you, the next time he opens it. It catches up on any months it missed. The calendar button on your page gives you the same dates without waiting for him.
+From the month in `sneakyFrom`, leftover gifts use themselves, `leadDays` days before each month starts. With `2028-01` and 7 days, the first ones go on December 25, 2027, and gifts say "Use by December 24, 2027." A gift with no `autoMonths` goes one a month until they are gone. One with `autoMonths`, such as `[3, 6, 9, 12]`, goes one in each of those months. If he has already used some, the early months are skipped, so there is always one for the last month. His phone does the counting, so the app shows it, and emails you, the next time he opens it. It catches up on any months it missed. The calendar button on your page gives you the same dates without waiting for him.
 
 To see it early, open the app with `?preview` on the end. Nothing is saved or emailed there.
+
+## Reminders
+
+A phone that says yes emails you a code. In **Settings > Secrets and variables > Actions**, save it as `DADS_PHONE` or `MY_PHONE`. Never put a code anywhere else: this repository is public. Every day, `.github/workflows/reminders.yml` checks the date. On the 1st, and `leadDays` days before the next 1st, it wakes up the phones, and each phone picks the words from the gifts it still has (`nudge.js`). In 2028 only the second one is left, on the day leftovers use themselves.
+
+- **Try one now:** Actions > Reminders > Run workflow.
+- **The words** are each gift's `nudges` in `data/vouchers.json`: a title and a line, taking turns. `dueFirst` marks the gift that is due on the 1st, which is rent.
+- **If a phone can't be reached,** GitHub emails you that the run failed. The phone emails a new code by itself if its old one stops working.
 
 ## The hidden surprises
 

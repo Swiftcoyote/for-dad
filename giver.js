@@ -16,7 +16,7 @@ function list() {
     <label for="d${i}">What it says</label><input type="text" id="d${i}" data-f="description" value="${esc(k.description)}">
     <label for="n${i}">How many</label><div class="step"><button data-n="-1" aria-label="One fewer">−</button><input type="number" id="n${i}" data-f="count" min="0" max="60" value="${k.count}"><button data-n="1" aria-label="One more">+</button></div>
     <div class="two"><label>Colour<select data-f="colour" id="c${i}">${pick(L.COLOURS, k.colour)}</select></label><label>Picture<select data-f="picture" id="p${i}">${pick(L.PICTURES, k.picture)}</select></label></div>
-    <div><b>Leftovers use themselves in</b><div class="months">${monthsHTML(k)}</div><button class="link" data-spread>Spread evenly, ending in December</button></div>
+    <div><b>Leftovers use themselves for</b><div class="months">${monthsHTML(k)}</div><button class="link" data-spread>Spread evenly, ending in December</button></div>
     <button class="link del" data-del>Remove this gift</button></div>`).join('');
 }
 const today = () => { const d = new Date(); return `${L.monthOf(d)}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -44,7 +44,7 @@ async function check() {
   $('#save').disabled = bad;
   if (!bad) {
     const rows = plan();
-    $('#plan').innerHTML = !rows ? "<li>That code didn't work. Copy all of it from the email.</li>" : rows.map(([m, t]) => `<li><b>${monthName(m)}</b><span>${t.map(esc).join(' + ')}</span></li>`).join('') || '<li>Nothing left over.</li>';
+    $('#plan').innerHTML = !rows ? "<li>That code didn't work. Copy all of it from the email.</li>" : rows.map(([m, t]) => `<li><b>${L.useDay(c, m).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' })}</b><span>For ${monthName(m)}: ${t.map(esc).join(' + ')}</span></li>`).join('') || '<li>Nothing left over.</li>';
     try { localStorage.setItem('for-dad-draft', JSON.stringify(c)); } catch { /* preview shows the saved list */ }
   }
 }
@@ -109,7 +109,7 @@ document.addEventListener('click', async e => {
     const ics = s => String(s).replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n');
     const ev = (d, t) => { const n = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1), f = x => `${x.getFullYear()}${String(x.getMonth() + 1).padStart(2, '0')}${String(x.getDate()).padStart(2, '0')}`;
       return ['BEGIN:VEVENT', `UID:for-dad-${f(d)}`, `DTSTAMP:${f(new Date())}T000000Z`, `DTSTART;VALUE=DATE:${f(d)}`, `DTEND;VALUE=DATE:${f(n)}`, `SUMMARY:${ics(t)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Reminder', 'TRIGGER:PT9H', 'END:VALARM', 'END:VEVENT']; };
-    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Gift workshop//EN', ...ev(L.firstOf(L.addMonths(rows[0][0], -1)), "Dad's leftover gifts start using themselves next month"), ...rows.flatMap(([m, t]) => ev(L.firstOf(m), `Dad's gifts use themselves today: ${t.join(' + ')}`)), 'END:VCALENDAR'];
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Gift workshop//EN', ...ev(L.firstOf(L.monthOf(L.useDay(c, rows[0][0]))), "Dad's leftover gifts start using themselves this month"), ...rows.flatMap(([m, t]) => ev(L.useDay(c, m), `Dad's gifts use themselves today: ${t.join(' + ')}, for ${monthName(m)}`)), 'END:VCALENDAR'];
     // Calendar files want lines of 75 bytes or less, with the rest on lines that start with a space.
     const fold = s => { let out = '', n = 0; for (const ch of s) { const w = new TextEncoder().encode(ch).length; if (n + w > 74) { out += '\r\n '; n = 1; } out += ch; n += w; } return out; };
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([lines.map(fold).join('\r\n') + '\r\n'], { type: 'text/calendar' })), download: 'for-dad.ics' });
@@ -118,7 +118,7 @@ document.addEventListener('click', async e => {
   else if (b.id === 'unlock') openLetter(keyFrom($('#link').value), true);
   else if (b.id === 'again') {
     if (!sure) { sure = true; b.textContent = 'Tap again to start over'; setTimeout(() => { sure = false; b.textContent = 'Start over on this phone'; }, 4000); return; }
-    localStorage.removeItem('for-dad'); await caches.delete('for-dad-mail'); say('Done. Open the app to unwrap it again.');
+    localStorage.removeItem('for-dad'); await caches.delete('for-dad-mail'); await caches.delete('for-dad-nudge'); say('Done. Open the app to unwrap it again.');
   }
   else if (b.id === 'save') {
     await relock();

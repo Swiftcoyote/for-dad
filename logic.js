@@ -10,6 +10,12 @@ export const addMonths = (ym, n) => {
 };
 export const firstOf = ym => { const [y, m] = ym.split('-').map(Number); return new Date(y, m - 1, 1); };
 
+// Leftovers for a month use themselves this many days before it starts, so its rent is covered before it is due.
+const lead = config => config.leadDays || 0;
+export const useDay = (config, ym) => { const d = firstOf(ym); return new Date(d.getFullYear(), d.getMonth(), 1 - lead(config)); };
+// The newest month whose leftovers have used themselves by now. With 7 days, December 25 already counts as January.
+export const coveredMonth = (config, now) => monthOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() + lead(config)));
+
 export const emptyState = () => ({ v: 1, opened: false, toured: false, events: [], cursor: '', known: null, autoSeen: 0, found: [], scrollSeen: false });
 
 // The hunt: these pictures each hide a surprise. Dad finds Santa in the house first, then the others in any order,
@@ -29,6 +35,7 @@ export function problems(c) {
   const out = [];
   if (!c || typeof c !== 'object') return ['The file is not readable.'];
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(c.sneakyFrom || '')) out.push('The month gifts start using themselves should look like 2028-01.');
+  if (c.leadDays !== undefined && !(Number.isInteger(c.leadDays) && c.leadDays >= 0 && c.leadDays <= 27)) out.push('The days before the month should be a whole number from 0 to 27.');
   if (!c.words?.one || !c.words?.many) out.push('What to call them is missing.');
   if (typeof c.letter?.locked !== 'string' && (typeof c.letter?.greeting !== 'string' || !Array.isArray(c.letter.paragraphs))) out.push('The letter is missing.');
   if (!Array.isArray(c.vouchers)) return [...out, 'The gift list is missing.'];
@@ -50,9 +57,9 @@ export const usedOf = (state, id) => state.events.filter(e => e.item === id).len
 export const leftOf = (state, c) => Math.max(0, c.count - usedOf(state, c.id));
 export const totalLeft = (state, config) => config.vouchers.reduce((n, c) => n + leftOf(state, c), 0);
 
-// The first month this gift may use itself: the sneaky month, or the month after it was added if that is later.
+// The first month this gift may use itself for: the sneaky month, or the next one still to come when it was added.
 export function autoStart(config, c) {
-  const next = addMonths(c.added.slice(0, 7), 1);
+  const [y, m, d] = c.added.split('-').map(Number), next = addMonths(coveredMonth(config, new Date(y, m - 1, d)), 1);
   return next > config.sneakyFrom ? next : config.sneakyFrom;
 }
 
@@ -65,7 +72,7 @@ export function redeem(state, c, now, note = '') {
   return e;
 }
 
-// Which gifts use themselves in month m.
+// Which gifts use themselves for month m.
 // No autoMonths: one every month until they are gone. With autoMonths (such as 3, 6, 9, 12): one in each of those
 // months, and if fewer are left than months to come this year, the early months are skipped so the last one is kept.
 function picks(config, m, left) {
@@ -79,10 +86,10 @@ function picks(config, m, left) {
 // Months spread evenly over the year, ending in December: 4 gives 3, 6, 9, 12.
 export const spread = n => Array.from({ length: Math.min(12, Math.max(1, n)) }, (_, i) => Math.round(12 * (i + 1) / Math.min(12, Math.max(1, n))));
 
-// On the 1st of each month from the sneaky month on, leftover gifts use themselves.
+// From the sneaky month on, leftover gifts use themselves for each month, on its useDay. An event's date is the month it is for.
 // The app may have been closed for months, so this catches up on every month it missed, and each month only once.
 export function catchUp(state, config, now) {
-  const current = monthOf(now), made = [];
+  const current = coveredMonth(config, now), made = [];
   let m = state.cursor ? addMonths(state.cursor, 1) : config.sneakyFrom;
   if (m < config.sneakyFrom) m = config.sneakyFrom;
   for (; m <= current; m = addMonths(m, 1)) {
@@ -95,10 +102,10 @@ export function catchUp(state, config, now) {
   return made;
 }
 
-// The months in which the gifts still left would use themselves.
+// The months for which the gifts still left would use themselves.
 export function schedule(state, config, now) {
   const rows = [], left = new Map(config.vouchers.map(c => [c, leftOf(state, c)]));
-  let m = addMonths(monthOf(now), 1);
+  let m = addMonths(coveredMonth(config, now), 1);
   if (m < config.sneakyFrom) m = config.sneakyFrom;
   for (; [...left.values()].some(n => n > 0); m = addMonths(m, 1))
     for (const c of picks(config, m, c => left.get(c))) { left.set(c, left.get(c) - 1); rows.push({ month: m, item: c }); }
@@ -108,7 +115,7 @@ export function schedule(state, config, now) {
 // Whole days until the first leftover gift uses itself.
 export function daysToSneaky(config, now) {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.round((firstOf(config.sneakyFrom) - today) / 864e5);
+  return Math.round((useDay(config, config.sneakyFrom) - today) / 864e5);
 }
 
 const b64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
