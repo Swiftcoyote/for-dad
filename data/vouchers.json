@@ -1,7 +1,7 @@
 {
   "words": {
-    "one": "voucher",
-    "many": "vouchers"
+    "one": "gift",
+    "many": "gifts"
   },
   "emailKey": "18661a78-fe70-4612-92b4-c8157bf2837b",
   "sneakyFrom": "2028-01",
@@ -16,8 +16,7 @@
       "count": 12,
       "colour": "berry",
       "picture": "house",
-      "added": "2026-12-25",
-      "type": "Home"
+      "added": "2026-12-25"
     },
     {
       "id": "half-bell-bill",
@@ -27,7 +26,6 @@
       "colour": "night",
       "picture": "bell",
       "added": "2026-12-25",
-      "type": "Bills",
       "autoMonths": [3, 6, 9, 12]
     },
     {
@@ -38,7 +36,6 @@
       "colour": "pine",
       "picture": "phone",
       "added": "2026-12-25",
-      "type": "Bills",
       "autoMonths": [1, 4, 8, 12]
     }
   ]

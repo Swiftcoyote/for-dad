@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Voucher workshop</title>
+<title>Gift workshop</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="styles.css">
@@ -36,10 +36,10 @@ body{padding-bottom:7rem}
 </head>
 <body>
 <div class="wrap">
-<header><h1>Voucher workshop</h1><p>This page is for you, not Dad. Change things here, then save them to GitHub.</p></header>
+<header><h1>Gift workshop</h1><p>This page is for you, not Dad. Change things here, then save them to GitHub.</p></header>
 <div id="bad"></div>
-<section class="card"><h2>Vouchers</h2><p>"How many" is the total you've ever given. To give him two more, add two to it, even if he has used some.</p>
-<div id="list"></div><button class="btn pine" id="add">Add a voucher</button></section>
+<section class="card"><h2>Gifts</h2><p>"How many" is the total you've ever given. To give him two more, add two to it, even if he has used some.</p>
+<div id="list"></div><button class="btn pine" id="add">Add a gift</button></section>
 <section class="card stack"><h2>What to call them</h2><div class="two"><label>One<input type="text" id="one"></label><label>More than one<input type="text" id="many"></label></div></section>
 <section class="card stack"><h2>Your letter</h2>
 <div class="stack" id="lockedletter" hidden><p>The letter is locked. Paste the private link to read or change it. You can change everything else without it.</p>
@@ -54,12 +54,12 @@ body{padding-bottom:7rem}
 <label for="emailKey">Access key</label><input type="text" id="emailKey" autocomplete="off" spellcheck="false">
 <button class="btn quiet" id="test">Send me a test email</button><p class="say" id="testsay" role="status"></p></section>
 <section class="card stack"><h2>The sneaky part</h2>
-<label for="sneakyFrom">Leftover vouchers start using themselves in</label><input type="month" id="sneakyFrom">
-<p>Each voucher above has its own months, and goes on the 1st. Here's how it plays out if he uses nothing more from today.</p>
+<label for="sneakyFrom">Leftover gifts start using themselves in</label><input type="month" id="sneakyFrom">
+<p>Each gift above has its own months, and goes on the 1st. Here's how it plays out if he uses nothing more from today.</p>
 <label for="code">Code from your newest email <small>(optional, counts what he has already used)</small></label><textarea id="code" rows="2" autocomplete="off"></textarea>
 <ul class="plan" id="plan"></ul>
 <button class="btn quiet" id="cal">Add these dates to my calendar</button></section>
-<section class="card stack"><h2>Testing on this phone</h2><p>Wraps the present again and gives back every voucher, on this phone only. Dad's phone isn't touched.</p>
+<section class="card stack"><h2>Testing on this phone</h2><p>Wraps the present again and gives back every gift, on this phone only. Dad's phone isn't touched.</p>
 <button class="btn quiet" id="again">Start over on this phone</button></section>
 </div>
 <div class="bar"><div><a class="btn quiet" id="see" href="./?preview=draft" target="_blank">Preview</a><button class="btn" id="save">Save to GitHub</button></div></div>
