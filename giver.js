@@ -90,7 +90,7 @@ document.addEventListener('click', async e => {
     s.textContent = 'Sending…';
     try {
       const r = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ access_key: c.emailKey, from_name: "For Dad app", subject: 'Test: Dad used a gift', message: "It works. This is where you'll hear about it when Dad uses a gift." }) });
+        body: JSON.stringify({ access_key: c.emailKey, from_name: "Gifts for Dad", subject: 'Test: Dad used a gift', message: "It works. This is where you'll hear about it when Dad uses a gift." }) });
       const d = await r.json();
       s.textContent = r.ok && d.success ? "Sent. Check your inbox, and your spam folder too." : `It was refused: ${d.message || d.body?.message || 'check the key'}`;
     } catch { s.textContent = "Couldn't reach the email service. Check your internet and try again."; }

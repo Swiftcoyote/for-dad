@@ -56,7 +56,7 @@ async function flush() {
     }
     if (!groups.size) return;
     save();
-    const mails = [...groups].map(([id, ev]) => ({ id, body: { access_key: config.emailKey, from_name: 'For Dad app', ...L.emailFor(ev, state, config, `Version ${VERSION}, build ${BUILD}`) } }));
+    const mails = [...groups].map(([id, ev]) => ({ id, body: { access_key: config.emailKey, from_name: 'Gifts for Dad', ...L.emailFor(ev, state, config, `Version ${VERSION}, build ${BUILD}`) } }));
     const sent = await exchange(mails);
     for (const id of sent) for (const e of groups.get(id) || []) { e.sent = true; if (e.kind === 'dad') told++; }
     if (sent.length && save()) await forget(sent);
@@ -132,7 +132,6 @@ function helpHTML() {
 function render() {
   if (!state || !config) return;
   const left = L.totalLeft(state, config);
-  $('header h1').textContent = `Dad's ${config.words.one} book`;
   $('nav [data-tab=home] span').textContent = cap(config.words.many);
   $('#total').textContent = left ? `${count(left)} left to use` : 'All used up. Well done!';
   $('#notes').innerHTML = notes();
@@ -258,7 +257,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e
 function gate() {
   return new Promise(go => {
     const g = $('#gate');
-    const how = ['Open this page in Chrome|If it opened inside another app, switch to Chrome first.', 'Tap the three dots|They\'re at the top right.', 'Tap "Add to Home screen"|It may say "Install app". Then tap Install.', 'Open it from the new picture|Close this page and tap For Dad on the Home screen.'];
+    const how = ['Open this page in Chrome|If it opened inside another app, switch to Chrome first.', 'Tap the three dots|They\'re at the top right.', 'Tap "Add to Home screen"|It may say "Install app". Then tap Install.', 'Open it from the new picture|Close this page and tap Gifts for Dad on the Home screen.'];
     g.innerHTML = `<div>${picture('gift')}<h1>There's a present for Dad in here</h1><p>Put it on the phone first, then open it from there. The letter is unlocked and ready.</p>
       <ol class="how">${how.map(h => { const [a, b] = h.split('|'); return `<li><span><b>${a}</b>${b}</span></li>`; }).join('')}</ol>
       <button class="btn" id="install" ${installer ? '' : 'hidden'}>Add it to this phone</button>
