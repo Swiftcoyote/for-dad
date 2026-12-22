@@ -2,7 +2,7 @@
 import { BUILD } from './version.js';
 import { sendWaiting } from './mail.js';
 const CACHE = `for-dad-build-${BUILD}`;
-const FILES = ['./', 'styles.css', 'app.js', 'logic.js', 'pictures.js', 'intro.js', 'egg.js', 'data/vouchers.json', 'mail.js', 'version.js', 'lock.js', 'manifest.webmanifest',
+const FILES = ['./', 'styles.css', 'app.js', 'logic.js', 'pictures.js', 'intro.js', 'egg.js', 'surprises.js', 'data/vouchers.json', 'mail.js', 'version.js', 'lock.js', 'manifest.webmanifest',
   'fonts/alfa.woff2', 'fonts/atkinson.woff2', 'fonts/atkinson-bold.woff2', 'fonts/kalam.woff2', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('for-dad-build-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

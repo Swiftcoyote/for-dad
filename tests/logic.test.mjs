@@ -123,3 +123,23 @@ test('the letter opens only with the right key', async () => {
   assert.equal(keyFrom(`https://example.com/for-dad/#k=${k}`), k);
 });
 test('the letter in the file is locked', () => { const l = config().letter; assert.deepEqual(Object.keys(l), ['locked']); });
+
+test('the hunt: Santa first, then any order, and all of them opens the scroll', () => {
+  const s = L.emptyState(), c = config();
+  assert.deepEqual(L.hunt(s, c), { total: c.vouchers.length, found: 0, next: 'house', done: false });
+  assert.equal(L.canPlay(s, c, 'house'), true);
+  assert.equal(L.canPlay(s, c, 'tv'), false);
+  L.find(s, 'house'); L.find(s, 'house');
+  assert.equal(L.hunt(s, c).found, 1);
+  assert.equal(L.canPlay(s, c, 'phone'), true);
+  assert.equal(L.canPlay(s, c, 'fork'), false);
+  L.find(s, 'phone'); L.find(s, 'tv');
+  assert.deepEqual(L.hunt(s, c), { total: 4, found: 3, next: 'umbrella', done: false });
+  L.find(s, 'umbrella');
+  assert.equal(L.hunt(s, c).done, true);
+});
+
+test('a gift with no surprise does not count in the hunt', () => {
+  const c = config(); c.vouchers.push({ ...rent(c), id: 'x', picture: 'fork' }, { ...rent(c), id: 'y' });
+  assert.equal(L.hunt(L.emptyState(), c).total, 4);
+});

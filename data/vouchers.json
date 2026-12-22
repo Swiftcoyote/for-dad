@@ -34,7 +34,7 @@
       "description": "Send me the bill, and I'll pay half.",
       "count": 4,
       "colour": "night",
-      "picture": "bell",
+      "picture": "tv",
       "added": "2026-12-25",
       "autoMonths": [3, 6, 9, 12]
     },

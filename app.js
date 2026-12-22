@@ -2,6 +2,7 @@ import * as L from './logic.js';
 import { picture } from './pictures.js';
 import { playIntro, letterHTML } from './intro.js';
 import { tapChimney, openEgg } from './egg.js';
+import { play, tapped } from './surprises.js';
 import { exchange, forget } from './mail.js';
 import { KEY_STORE, keyFrom, unlock } from './lock.js';
 import { VERSION, BUILD } from './version.js';
@@ -109,6 +110,14 @@ function usedHTML() {
   return `<div class="sheetlike"><h2>${cap(many())} you've used</h2><ul class="log">${ev.map(e => `<li><b>${esc(e.title)}</b><span>${e.kind === 'auto' ? `Used itself for ${monthName(e.at)}` : long(e.at)}</span>${e.note ? `<span>Your note: ${esc(e.note)}</span>` : ''}${e.kind === 'dad' && !PREVIEW ? (e.sent ? '<span class="ok">Sent</span>' : `<span class="wait">Waiting to send</span><button class="link" data-text="${esc(e.id)}">Send it as a text message instead</button>`) : ''}</li>`).join('')}</ul></div>`;
 }
 
+// The bottom of Help has a clue to the next surprise.
+const RIDDLES = {
+  house: "A jolly old fellow is trying to hide. Knock five times on the chimney to see who's inside.",
+  umbrella: "It's dark under the umbrella. Could someone get the light?",
+  tv: "There's something good on TV tonight. Who has the remote?",
+  phone: "Santa's helpers have news. Better stay close to the phone."
+};
+
 function helpHTML() {
   const sneaky = L.monthOf(now()) >= config.sneakyFrom;
   const last = long(L.firstOf(config.sneakyFrom) - 864e5);
@@ -127,7 +136,7 @@ function helpHTML() {
   <div class="sheetlike stack"><h2>More</h2>
     <button class="btn quiet" data-do="big">${document.documentElement.classList.contains('bigger') ? 'Make the words smaller' : 'Make the words bigger'}</button>
     ${letter ? '<button class="btn quiet" data-do="letter">Read my letter</button><button class="btn quiet" data-do="intro">Open the present again</button>' : ''}</div>
-  <p class="riddle">A jolly old fellow is trying to hide. Knock five times on the chimney to see who's inside.</p>
+  <p class="riddle">${RIDDLES[L.hunt(state, config).next] || "You found every surprise. Knock on the chimney five times whenever you'd like to see Santa again."}</p>
   <p class="ver">Version ${VERSION}, build ${BUILD}</p>`;
 }
 
@@ -145,7 +154,7 @@ function render() {
   for (const v of ['home', 'used', 'help']) $(`#v-${v}`).hidden = v !== tab;
   document.querySelectorAll('nav button').forEach(b => b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
 }
-function go(t) { tab = t; $('#v-help').innerHTML = ''; render(); scrollTo(0, 0); }
+function go(t) { tab = t; $('#v-help').innerHTML = ''; render(); scrollTo(0, 0); finale(); }
 
 /* ---------- using a gift ---------- */
 const sheet = $('#sheet');
@@ -184,6 +193,25 @@ function reveal() {
   state.autoSeen = autos.length; save();
 }
 
+/* ---------- the hidden surprises ---------- */
+const found = p => { L.find(state, p); save(); return L.hunt(state, config); };
+function santa(finale) {
+  const h = L.hunt(state, config);
+  // Once the scroll has been opened, a gift added later doesn't tie it up again.
+  openEgg($('#egg'), { ...h, done: h.done || state.scrollSeen, finale, lastDay: long(L.firstOf(config.sneakyFrom) - 864e5), starts: monthName(L.firstOf(config.sneakyFrom)) });
+}
+// The first time every surprise is found, Santa comes by himself, as soon as nothing else is open.
+function finale() {
+  if (state.scrollSeen || !L.hunt(state, config).done || tab !== 'home' || sheet.open || $('#egg').open || !$('#tour').hidden) return;
+  state.scrollSeen = true; save(); santa(true);
+}
+async function surprise(spot) {
+  const svg = spot.closest('.pic'), p = svg.dataset.pic;
+  if (tapped(svg, spot) || !L.canPlay(state, config, p)) return;
+  await play(svg, p, () => found(p));
+  finale();
+}
+
 /* ---------- walkthrough ---------- */
 const steps = [
   ['.ticket', 'These are yours', 'Each one is a thank-you from me.'],
@@ -219,7 +247,12 @@ function tour() {
 /* ---------- clicks ---------- */
 document.addEventListener('click', async ev => {
   const roof = ev.target.closest('#tickets .chimney');
-  if (roof) { if (tapChimney(roof)) openEgg($('#egg'), { lastDay: long(L.firstOf(config.sneakyFrom) - 864e5), starts: monthName(L.firstOf(config.sneakyFrom)) }); return; }
+  if (roof) {
+    if (tapChimney(roof)) { const last = found('house').done && !state.scrollSeen; if (last) finale(); else santa(); }
+    return;
+  }
+  const spot = ev.target.closest('#tickets .hot');
+  if (spot) return surprise(spot);
   const b = ev.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.tab) go(d.tab);
@@ -231,11 +264,11 @@ document.addEventListener('click', async ev => {
   else if (d.do === 'letter') open(`<div class="in"><div class="paper" style="padding:0 0 .5rem">${letterHTML(letter, esc)}</div><button class="btn" data-close>Close</button></div>`);
   else if (d.do === 'intro') { await playIntro($('#intro'), letter, esc, config.vouchers.map(colour)); scrollTo(0, 0); }
   else if (d.do === 'restore') {
-    try { const s = L.fromBackup($('#code').value); s.known = state.known; state = s; save(); go('home'); refresh(); toast(`Your used ${config.words.many} are back.`); }
+    try { const s = L.fromBackup($('#code').value); s.known = state.known; s.found = state.found; s.scrollSeen = state.scrollSeen; state = s; save(); go('home'); refresh(); toast(`Your used ${config.words.many} are back.`); }
     catch { toast("That code didn't work. Copy all of it and try again."); }
   }
 });
-sheet.addEventListener('close', render);
+sheet.addEventListener('close', () => { render(); finale(); });
 
 /* ---------- starting up ---------- */
 function refresh() { if (L.catchUp(state, config, now()).length) save(); }
@@ -250,7 +283,7 @@ async function wake() {
   config = await loadConfig();
   letter = await unlock(config.letter, savedKey());
   refresh(); noticeNew(); render();
-  if (state.toured) reveal();
+  if (state.toured) { reveal(); finale(); }
   flush();
 }
 
@@ -332,7 +365,7 @@ async function start() {
   if (!PREVIEW) navigator.storage?.persist?.().catch(() => {});
   if (!state.opened) return first();
   $('#app').hidden = false; refresh(); noticeNew(); render();
-  if (state.toured) reveal(); else tour();
+  if (state.toured) { reveal(); finale(); } else tour();
   flush();
 }
 addEventListener('online', () => { render(); flush(); });

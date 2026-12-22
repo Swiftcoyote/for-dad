@@ -2,6 +2,13 @@
 
 The version says how finished the app is. The build number goes up by one with every update and never resets.
 
+## 0.1, build 11
+
+- New pictures: a TV for Bell, and a lamp in place of the little TV under the insurance umbrella.
+- Every picture hides a surprise now. Santa keeps his scroll tied until all of them are found, and a gold tag keeps count.
+- The riddle in Help gives a clue to the next surprise.
+- Pictures keep their full width on small phones and with bigger words.
+
 ## 0.1, build 10
 
 - Two clues to the Easter egg: Santa's hat peeks out of the chimney now and then, and there is a riddle at the bottom of Help.

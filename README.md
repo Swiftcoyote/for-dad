@@ -24,6 +24,10 @@ From the month in `sneakyFrom`, leftover gifts use themselves on the 1st. A gift
 
 To see it early, open the app with `?preview` on the end. Nothing is saved or emailed there.
 
+## The hidden surprises
+
+The house, umbrella, TV and phone pictures each hide one. Santa, in the house, has to be found first, and finding all of them opens his scroll. The count follows the gift list, and a gift with any other picture doesn't count. The scenes are in `surprises.js` and `egg.js`.
+
 ## Versions
 
 The version and build number live in `version.js` and show at the bottom of Help. Raise `BUILD` by one with every update to the app, and add a line to `CHANGELOG.md`. Changing only the gift list needs no new build.
