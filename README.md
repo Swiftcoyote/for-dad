@@ -1,6 +1,6 @@
 # Gifts for Dad
 
-A Christmas present that lives on Dad's phone. He cashes in a gift, you get an email.
+A Christmas present that lives on Dad's phone. He cashes in a gift, and you get an email.
 
 ## Put it live
 
@@ -8,7 +8,7 @@ A Christmas present that lives on Dad's phone. He cashes in a gift, you get an e
 2. **Turn on the website.** Settings > Pages > Deploy from a branch > `main` and `/ (root)` > Save. On GitHub's free plan the repository has to be public first (Settings > General > Change visibility).
 3. The app is at `https://YOUR-NAME.github.io/for-dad/`. Your page is the same address with `giver.html` on the end.
 4. On your page, tap **Send me a test email** and check that it arrives.
-5. On Dad's phone, open the **private link** once and follow the steps to add the app to the Home Screen. **Stop there.** The present stays wrapped until he opens it from the Home Screen.
+5. On Dad's phone, open the **private link** once and follow the steps to add the app to the Home screen. **Stop there.** The present stays wrapped until he opens it from the Home screen.
 
 ## The locked letter
 

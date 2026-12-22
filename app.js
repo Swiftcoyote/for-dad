@@ -86,7 +86,7 @@ function useBy(c) {
 
 function notes() {
   const out = [], waiting = state.events.filter(e => !e.sent && e.kind === 'dad').length, left = L.totalLeft(state, config), days = L.daysToSneaky(config, now());
-  if (waiting && !PREVIEW) out.push(`<b>${count(waiting)} waiting to be sent</b>${navigator.onLine ? "I'll hear about it soon. It keeps trying by itself." : "You're offline. It will send itself when your phone is back online."}`);
+  if (waiting && !PREVIEW) out.push(`<b>${count(waiting)} waiting to be sent</b>${navigator.onLine ? `I'll hear about ${waiting === 1 ? 'it' : 'them'} soon. Your phone keeps trying by itself.` : `You're offline. ${waiting === 1 ? 'It will send itself' : 'They will send themselves'} when your phone is back online.`}`);
   if (fresh.size) out.push(`<b>You have new ${many()}</b>Look for the yellow New tag below.`);
   if (left && days > 0 && days <= 92) out.push(`<b>${count(left)} left to use</b>${days === 1 ? 'Today is the last day' : `You have ${days} days`} before something sneaky happens.`);
   return out.map(n => `<div class="note">${n}</div>`).join('');
@@ -119,8 +119,8 @@ function helpHTML() {
     <button class="btn pine" data-do="tour">Show me around</button></div>
   <div class="sheetlike"><h2>Questions</h2>
     <details><summary>Do I need the internet?</summary><p>No. You can look at your ${many()} and use them anywhere. If you're offline, the email waits and sends itself when your phone is back online.</p></details>
-    <details><summary>Do they run out of time?</summary><p>${sneaky ? `You can't lose them. Through the year, on the 1st of the month, the leftovers take turns using themselves until they're all gone. You can still use them yourself any time.` : `Each one says "Use by ${last}". What happens after that? You'll see. You won't be able to get out of this present that easily.`}</p></details>
-    <details><summary>What if I tapped one by mistake?</summary><p>Just tell me and I'll add it back.</p></details>
+    <details><summary>Do they run out of time?</summary><p>${sneaky ? `You can't lose them. Through the year, on the 1st of the month, the leftovers take turns using themselves until they're all gone. You can still use them yourself any time.` : `Each one says "Use by ${last}." What happens after that? You'll see. You won't be able to get out of this present that easily.`}</p></details>
+    <details><summary>What if I tapped one by mistake?</summary><p>Just tell me, and I'll add it back.</p></details>
     <details><summary>Will I get more?</summary><p>Maybe. New ones show up here by themselves with a yellow New tag.</p></details>
     <details><summary>I have a new phone</summary><p>Every email I get has a code in it. Ask me for the newest one and paste it here.</p><div class="stack"><textarea id="code" rows="3" aria-label="Code from the email" autocomplete="off"></textarea><button class="btn quiet" data-do="restore">Bring back my used ${many()}</button></div></details></div>
   <div class="sheetlike stack"><h2>More</h2>
@@ -132,7 +132,7 @@ function helpHTML() {
 function render() {
   if (!state || !config) return;
   const left = L.totalLeft(state, config);
-  $('header h1').textContent = `Dad's ${config.words.one} book`;
+  $('header h1').textContent = `Dad's ${cap(config.words.one)} Book`;
   $('nav [data-tab=home] span').textContent = cap(config.words.many);
   $('#total').textContent = left ? `${count(left)} left to use` : 'All used up. Well done!';
   $('#notes').innerHTML = notes();
@@ -152,7 +152,7 @@ function open(html, cls = '') { sheet.className = cls; sheet.innerHTML = html; i
 function askToUse(id) {
   const c = config.vouchers.find(x => x.id === id); if (!c) return;
   open(`<div class="in"><h2 tabindex="-1" autofocus>Use "${esc(c.title)}"?</h2><p>You have ${L.leftOf(state, c)} left. I'll get an email that you've used one.</p>
-    <div class="stack"><label for="note">Add a note <small>(only if you want to)</small></label><textarea id="note" rows="2" maxlength="300" placeholder="For example: for March"></textarea>
+    <div class="stack"><label for="note">Add a note <small>(only if you want to)</small></label><textarea id="note" rows="2" maxlength="300" placeholder="For example, March"></textarea>
     <button class="btn" id="yes">Yes, use it</button><button class="btn quiet" data-close>Not yet</button></div></div>`, colour(c));
   $('#yes').onclick = () => {
     refresh();
@@ -174,10 +174,10 @@ function reveal() {
   const first = !state.autoSeen, left = L.totalLeft(state, config), counts = {};
   news.forEach(e => { counts[e.title] = (counts[e.title] || 0) + 1; });
   open(`<div class="stampbox"><div class="panel">${picture('gift')}</div><div class="stamp">SNEAKY!</div></div><div class="in">
-    <h2>${first ? "You didn't think I'd let you skip these, did you?" : `More ${many()} used themselves`}</h2>
+    <h2>${first ? "You didn't think I'd let you skip these, did you?" : news.length === 1 ? `Another ${one()} used itself` : `More ${many()} used themselves`}</h2>
     <p>${first ? `Your ${many()} never run out. When you leave them, they use themselves.` : 'Whether you like it or not.'} This time:</p>
     <ul class="log">${Object.entries(counts).map(([t, n]) => `<li><b>${esc(t)}</b><span>${n === 1 ? 'Used once for you' : `Used ${n} times for you`}</span></li>`).join('')}</ul>
-    <p>${left ? `You still have ${left} left. The next goes on ${long(L.firstOf(L.schedule(state, config, now())[0].month))}, unless you get there first.` : "That's every last one. I love you, Dad."}</p>
+    <p>${left ? `You still have ${left} left. The next one uses itself on ${long(L.firstOf(L.schedule(state, config, now())[0].month))}, unless you get there first.` : "That's every last one. I love you, Dad."}</p>
     <button class="btn" data-close>${first ? 'You got me' : 'Okay'}</button></div>`, 'berry');
   state.autoSeen = autos.length; save();
 }
@@ -186,8 +186,8 @@ function reveal() {
 const steps = [
   ['.ticket', 'These are yours', 'Each one is a thank-you from me.'],
   ['.ticket .left', 'How many you have', 'The big number is how many are left. It goes down by one each time you use one.'],
-  ['.ticket .btn', 'Use one any time', 'Tap this button, then tap "Yes, use it". I get an email, and I do the rest.'],
-  ['nav', 'Find your way', 'Used shows what you\'ve cashed in. Help explains it all again, and has my letter.']
+  ['.ticket .btn', 'Use one any time', 'Tap this button, then tap "Yes, use it." I get an email, and I do the rest.'],
+  ['nav', 'Find your way', 'The Used page shows what you\'ve cashed in. The Help page explains it all again and has my letter.']
 ];
 function tour() {
   go('home');
@@ -258,7 +258,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e
 function gate() {
   return new Promise(go => {
     const g = $('#gate');
-    const how = ['Open this page in Chrome|If it opened inside another app, switch to Chrome first.', 'Tap the three dots|They\'re at the top right.', 'Tap "Add to Home screen"|It may say "Install app". Then tap Install.', 'Open it from the new picture|Close this page and tap Gifts for Dad on the Home screen.'];
+    const how = ['Open this page in Chrome|If it opened inside another app, switch to Chrome first.', 'Tap the three dots|They\'re at the top right.', 'Tap "Add to Home screen"|It may say "Install app" instead. Then tap Install.', 'Open it from the new picture|Close this page and tap Gifts for Dad on the Home screen.'];
     g.innerHTML = `<div>${picture('gift')}<h1>There's a present for Dad in here</h1><p>Put it on the phone first, then open it from there. The letter is unlocked and ready.</p>
       <ol class="how">${how.map(h => { const [a, b] = h.split('|'); return `<li><span><b>${a}</b>${b}</span></li>`; }).join('')}</ol>
       <button class="btn" id="install" ${installer ? '' : 'hidden'}>Add it to this phone</button>

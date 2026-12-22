@@ -11,7 +11,7 @@
   "vouchers": [
     {
       "id": "free-rent",
-      "title": "One month free rent",
+      "title": "One Month of Free Rent",
       "description": "Skip a month of rent. It's on me.",
       "count": 12,
       "colour": "berry",
@@ -20,8 +20,8 @@
     },
     {
       "id": "half-bell-bill",
-      "title": "50% off your Bell bill",
-      "description": "Send me the bill and I'll pay half.",
+      "title": "50% Off Your Bell Bill",
+      "description": "Send me the bill, and I'll pay half.",
       "count": 4,
       "colour": "night",
       "picture": "bell",
@@ -30,8 +30,8 @@
     },
     {
       "id": "half-rogers-bill",
-      "title": "50% off your Rogers bill",
-      "description": "Send me the bill and I'll pay half.",
+      "title": "50% Off Your Rogers Bill",
+      "description": "Send me the bill, and I'll pay half.",
       "count": 4,
       "colour": "pine",
       "picture": "phone",
