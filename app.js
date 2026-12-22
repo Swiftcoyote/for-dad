@@ -19,7 +19,7 @@ const store = {
 };
 let previewDate = PREVIEW ? new Date(2026, 11, 25, 10) : null;
 const now = () => previewDate ? new Date(previewDate) : new Date();
-let config, letter = null, state, tab = 'home', fresh = new Set(), busy = false, tearing = false;
+let config, letter = null, state, tab = 'home', fresh = new Set(), busy = false, again = false, tries = 0, retry, tearing = false;
 // What to call them, set in data/vouchers.json, so the word can change without touching the code.
 const one = () => esc(config.words.one), many = () => esc(config.words.many);
 const cap = s => s[0].toUpperCase() + s.slice(1);
@@ -45,10 +45,13 @@ async function loadConfig() {
 }
 
 /* ---------- sending ---------- */
+// While the app is on the screen it keeps trying, because a phone says it is online a little before the internet works.
+const WAITS = [2, 3, 5, 10, 20, 30, 60]; // seconds between tries
 async function flush() {
-  if (PREVIEW || busy || !config?.emailKey) return;
-  busy = true;
-  let told = 0;
+  if (PREVIEW || !config?.emailKey) return;
+  if (busy) { again = true; return; }
+  clearTimeout(retry); busy = true; again = false;
+  let told = 0, changed = false;
   try {
     // Each waiting tap is one email. Gifts that used themselves share one.
     const newAuto = Math.random().toString(36).slice(2, 10), groups = new Map();
@@ -62,14 +65,16 @@ async function flush() {
     const phrase = config.phrase?.locked ? await unlock(config.phrase, savedKey()) : '';
     const mails = [...groups].map(([id, ev]) => ({ id, body: { access_key: config.emailKey, from_name: 'Gifts for Dad', ...L.emailFor(ev, state, config, `Version ${VERSION}, build ${BUILD}`, phrase) } }));
     const sent = await exchange(mails);
-    for (const id of sent) for (const e of groups.get(id) || []) { e.sent = true; if (e.kind === 'dad') told++; }
+    for (const id of sent) for (const e of groups.get(id) || []) { e.sent = changed = true; if (e.kind === 'dad') told++; }
     if (sent.length && save()) await forget(sent);
     // Android sends the rest when the signal is back, even with the app closed.
     if (sent.length < groups.size) (await navigator.serviceWorker?.ready)?.sync?.register('mail').catch(() => {});
   } catch { /* still queued, and tried again next time */ } finally { busy = false; }
   if (told) { if (!tearing) toast('Sent. I know about it now.'); const s = $('#sent'); if (s) s.textContent = 'Sent. I know about it now.'; }
-  render();
-  if (state.events.some(e => !e.sent && !e.mail)) flush();
+  if (changed) render();
+  if (!state.events.some(e => !e.sent)) tries = 0;
+  else if (again || state.events.some(e => !e.sent && !e.mail)) flush();
+  else if (!document.hidden) retry = setTimeout(flush, WAITS[Math.min(tries++, WAITS.length - 1)] * 1000);
 }
 
 let toastT;
@@ -412,7 +417,10 @@ async function start() {
   if (state.toured) { reveal(); finale(); } else tour();
   flush();
 }
-addEventListener('online', () => { render(); flush(); });
+const sendNow = () => { tries = 0; flush(); };
+addEventListener('online', () => { render(); sendNow(); });
+// Android sent one in the background: mark it as sent here too.
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data === 'mail' && state) sendNow(); });
 addEventListener('offline', render);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !PREVIEW) wake(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(retry); else if (!PREVIEW) { tries = 0; wake(); } });
 start();
