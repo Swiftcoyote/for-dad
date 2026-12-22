@@ -127,7 +127,9 @@ const day = t => new Date(t).toLocaleDateString('en-CA', { weekday: 'long', year
 const monthName = t => new Date(t).toLocaleDateString('en-CA', { year: 'numeric', month: 'long' });
 
 // Builds one email for one tap by Dad, or one email for a batch that used themselves.
-export function emailFor(events, state, config, version = '') {
+// The secret phrase goes first, so you can tell a real email from a fake.
+export const withPhrase = (phrase, message) => phrase ? `Secret phrase: ${phrase}\n\n${message}` : message;
+export function emailFor(events, state, config, version = '', phrase = '') {
   const { one, many } = config.words;
   const dad = events[0].kind === 'dad', e = events[0];
   const left = config.vouchers.map(c => `${c.title}: ${leftOf(state, c)} of ${c.count} left`).join('\n');
@@ -135,7 +137,7 @@ export function emailFor(events, state, config, version = '') {
   const what = dad
     ? `Dad just cashed in "${e.title}" (number ${e.number}).\nWhen: ${day(e.at)}${e.note ? `\nHis note: ${e.note}` : ''}`
     : `These were left over, so they used themselves:\n${events.map(x => `- ${x.title}, for ${monthName(x.at)}`).join('\n')}`;
-  return { subject, message: `${what}\n\nWhat's left:\n${left}\n\nReference: ${events.map(x => x.id).join(', ')}\n\nKeep this in case Dad changes phones. Paste it under Help, "I have a new phone":\n${backupCode(state)}${version ? `\n\n${version}` : ''}` };
+  return { subject, message: withPhrase(phrase, `${what}\n\nWhat's left:\n${left}\n\nReference: ${events.map(x => x.id).join(', ')}\n\nKeep this in case Dad changes phones. Paste it under Help, "I have a new phone":\n${backupCode(state)}${version ? `\n\n${version}` : ''}`) };
 }
 
 // Unsent events, grouped into the emails they should go out in.

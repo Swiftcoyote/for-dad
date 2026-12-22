@@ -52,6 +52,9 @@ body{padding-bottom:7rem}
 <section class="card stack"><h2>Emails to you</h2>
 <p>Get a free key at <a href="https://web3forms.com" target="_blank" rel="noopener">web3forms.com</a>. Type your email there, and it sends you the key. Your address stays private; only the key goes here.</p>
 <label for="emailKey">Access key</label><input type="text" id="emailKey" autocomplete="off" spellcheck="false">
+<div class="stack" id="openphrase" hidden><label for="phrase">Secret phrase <small>(only in real emails)</small></label><input type="text" id="phrase" maxlength="80" autocomplete="off">
+<p>It's scrambled before it's saved, like your letter. If an email doesn't have it, it isn't from Dad's app.</p></div>
+<p id="lockedphrase" hidden>The secret phrase is locked. Unlock the letter above to read or change it.</p>
 <button class="btn quiet" id="test">Send me a test email</button><p class="say" id="testsay" role="status"></p></section>
 <section class="card stack"><h2>The sneaky part</h2>
 <label for="sneakyFrom">Leftover gifts start using themselves in</label><input type="month" id="sneakyFrom">

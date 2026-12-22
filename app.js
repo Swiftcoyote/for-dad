@@ -58,7 +58,9 @@ async function flush() {
     }
     if (!groups.size) return;
     save();
-    const mails = [...groups].map(([id, ev]) => ({ id, body: { access_key: config.emailKey, from_name: 'Gifts for Dad', ...L.emailFor(ev, state, config, `Version ${VERSION}, build ${BUILD}`) } }));
+    // Without the private link's key there is no phrase, but the email still goes.
+    const phrase = config.phrase?.locked ? await unlock(config.phrase, savedKey()) : '';
+    const mails = [...groups].map(([id, ev]) => ({ id, body: { access_key: config.emailKey, from_name: 'Gifts for Dad', ...L.emailFor(ev, state, config, `Version ${VERSION}, build ${BUILD}`, phrase) } }));
     const sent = await exchange(mails);
     for (const id of sent) for (const e of groups.get(id) || []) { e.sent = true; if (e.kind === 'dad') told++; }
     if (sent.length && save()) await forget(sent);
