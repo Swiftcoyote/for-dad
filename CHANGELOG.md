@@ -2,6 +2,10 @@
 
 The version says how finished the app is. The build number goes up by one with every update and never resets.
 
+## 0.1, build 6
+
+- Proofread everything: titles and gift names have capitals, plus small punctuation and grammar fixes.
+
 ## 0.1, build 5
 
 - The app is now called Gifts for Dad: Home screen, opening and emails. The list is still Dad's gift book.

@@ -79,7 +79,7 @@ document.addEventListener('click', async e => {
     if (k.autoMonths.length === 12) delete k.autoMonths;
     box.querySelector('.months').innerHTML = monthsHTML(k); check();
   }
-  else if ('del' in b.dataset) { const i = Number(box.dataset.i); c.vouchers.splice(i, 1); list(); check(); say(`Removed "${k.title}". Reload the page to undo.`); }
+  else if ('del' in b.dataset) { const i = Number(box.dataset.i); c.vouchers.splice(i, 1); list(); check(); say(`Removed "${k.title}." Reload the page to undo.`); }
   else if (b.id === 'add') {
     c.vouchers.push({ id: `gift-${Date.now().toString(36)}`, title: 'New gift', description: "It's on me.", count: 1, colour: 'plum', picture: 'gift', added: today() });
     list(); check(); const t = $(`#t${c.vouchers.length - 1}`); t.focus(); t.select();
@@ -92,7 +92,7 @@ document.addEventListener('click', async e => {
       const r = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ access_key: c.emailKey, from_name: "Gifts for Dad", subject: 'Test: Dad used a gift', message: "It works. This is where you'll hear about it when Dad uses a gift." }) });
       const d = await r.json();
-      s.textContent = r.ok && d.success ? "Sent. Check your inbox, and your spam folder too." : `It was refused: ${d.message || d.body?.message || 'check the key'}`;
+      s.textContent = r.ok && d.success ? "Sent. Check your inbox and your spam folder." : `It was refused: ${d.message || d.body?.message || 'Check the key.'}`;
     } catch { s.textContent = "Couldn't reach the email service. Check your internet and try again."; }
   }
   else if (b.id === 'cal') {

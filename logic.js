@@ -23,8 +23,8 @@ export function problems(c) {
   const ids = new Set();
   c.vouchers.forEach((k, i) => {
     const n = k?.title || `Gift ${i + 1}`;
-    if (!k || !k.id) return out.push(`${n} has no id.`);
-    if (ids.has(k.id)) out.push(`Two gifts share the id ${k.id}.`);
+    if (!k || !k.id) return out.push(`${n} has no ID.`);
+    if (ids.has(k.id)) out.push(`Two gifts share the ID ${k.id}.`);
     ids.add(k.id);
     if (!k.title) out.push(`Gift ${i + 1} needs a title.`);
     if (!Number.isInteger(k.count) || k.count < 0 || k.count > 60) out.push(`${n} needs a whole number between 0 and 60.`);
@@ -123,7 +123,7 @@ export function emailFor(events, state, config, version = '') {
   const what = dad
     ? `Dad just cashed in "${e.title}" (number ${e.number}).\nWhen: ${day(e.at)}${e.note ? `\nHis note: ${e.note}` : ''}`
     : `These were left over, so they used themselves:\n${events.map(x => `- ${x.title}, for ${monthName(x.at)}`).join('\n')}`;
-  return { subject, message: `${what}\n\nWhat's left\n${left}\n\nReference: ${events.map(x => x.id).join(', ')}\n\nKeep this in case Dad changes phones. Paste it under Help, "I have a new phone":\n${backupCode(state)}${version ? `\n\n${version}` : ''}` };
+  return { subject, message: `${what}\n\nWhat's left:\n${left}\n\nReference: ${events.map(x => x.id).join(', ')}\n\nKeep this in case Dad changes phones. Paste it under Help, "I have a new phone":\n${backupCode(state)}${version ? `\n\n${version}` : ''}` };
 }
 
 // Unsent events, grouped into the emails they should go out in.
