@@ -4,6 +4,7 @@ import { playIntro, letterHTML } from './intro.js';
 import { tapChimney, openEgg } from './egg.js';
 import { play, tapped } from './surprises.js';
 import { exchange, forget } from './mail.js';
+import { leaveCopy, nudgeFor, isNudgeDay, phoneCode, show, signOff, signUp } from './nudge.js';
 import { KEY_STORE, keyFrom, unlock } from './lock.js';
 import { VERSION, BUILD } from './version.js';
 
@@ -12,7 +13,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};
 const params = new URLSearchParams(location.search);
 // Preview mode: nothing is saved, nothing is emailed, and the date can be changed.
 const PREVIEW = !!window.PREVIEW || params.has('preview');
-const KEY = 'for-dad', CONF = 'for-dad-list', BIG = 'for-dad-big';
+const KEY = 'for-dad', CONF = 'for-dad-list', BIG = 'for-dad-big', NUDGE = 'for-dad-reminders';
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }
@@ -25,7 +26,7 @@ const one = () => esc(config.words.one), many = () => esc(config.words.many);
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const count = n => `${n} ${n === 1 ? one() : many()}`;
 
-const save = () => PREVIEW || store.set(KEY, state);
+const save = () => { if (PREVIEW) return true; leaveCopy(state).catch(() => {}); return store.set(KEY, state); };
 const long = t => new Date(t).toLocaleDateString('en-CA', { day: 'numeric', month: 'long', year: 'numeric' });
 const monthName = t => new Date(t).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' });
 const colour = c => L.COLOURS.includes(c.colour) ? c.colour : 'berry';
@@ -86,11 +87,64 @@ async function sendAsText(e) {
   else location.href = `sms:?&body=${encodeURIComponent(text)}`;
 }
 
+/* ---------- reminders ---------- */
+// store NUDGE: { on, endpoint, key, mailed }. It stays when the present is wrapped again, so the code on GitHub keeps working.
+const canNudge = () => !PREVIEW && standalone() && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const nudgesOn = () => !!store.get(NUDGE)?.on && Notification.permission === 'granted';
+
+// Signs up if needed, and emails the code GitHub needs whenever it is new. Safe to call at every start.
+let signing = null; // one at a time, so a phone never makes two codes
+const keepNudging = () => signing ||= signUpAndMail().finally(() => { signing = null; });
+async function signUpAndMail() {
+  if (!canNudge() || !config.emailKey || !nudgesOn()) return;
+  if (!L.totalLeft(state, config)) return signOff(await navigator.serviceWorker.ready);
+  let n = store.get(NUDGE);
+  const mine = await signUp(await navigator.serviceWorker.ready, n.endpoint ? n : null);
+  if (mine !== n) store.set(NUDGE, n = { on: true, ...mine, mailed: '' });
+  if (n.mailed === 'sent') return;
+  if (!n.mailed) store.set(NUDGE, n = { ...n, mailed: `nudge-${Math.random().toString(36).slice(2, 10)}` });
+  const phrase = config.phrase?.locked ? await unlock(config.phrase, savedKey()) : '';
+  const message = L.withPhrase(phrase, `Reminders were just turned on in a phone. They start once GitHub has this code:\n\n${phoneCode(n)}\n\n1. Copy the whole code.\n2. Open https://github.com/Swiftcoyote/for-dad/settings/secrets/actions/new\n3. For Name, type DADS_PHONE if this is Dad's phone, or MY_PHONE if it's yours.\n4. Paste the code under Secret, then tap Add secret.\n\nIf that name is already there, open https://github.com/Swiftcoyote/for-dad/settings/secrets/actions and edit it instead.\n\nKeep the code private. Anyone who has it could make that phone pop up a reminder.`);
+  const sent = await exchange([{ id: n.mailed, body: { access_key: config.emailKey, from_name: 'Gifts for Dad', subject: 'Reminders are on: one code to paste', message } }]);
+  if (!sent.includes(n.mailed)) return (await navigator.serviceWorker.ready).sync?.register('mail').catch(() => {});
+  if (store.set(NUDGE, { ...n, mailed: 'sent' })) await forget(sent);
+}
+
+// The question comes once, after the walkthrough. Help has a button for later.
+function askToNudge() {
+  if (!canNudge() || state.nudgeAsked || nudgesOn() || Notification.permission === 'denied' || !L.totalLeft(state, config) || sheet.open || $('#egg').open || !$('#tour').hidden) return;
+  open(`<div class="in"><h2 tabindex="-1" autofocus>Can I send you a nudge?</h2><p>Now and then your phone will pop up a little reminder from me to use a ${one()}. Two a month, at most.</p>
+    <p>Tap the button, then tap <b>Allow</b>.</p><div class="stack"><button class="btn" data-do="nudge">Yes, remind me</button><button class="btn quiet" data-do="nonudge">Not now</button></div></div>`);
+}
+async function startNudging() {
+  if (sheet.open) sheet.close();
+  if (await Notification.requestPermission() !== 'granted') return toast(Notification.permission === 'denied' ? "Your phone is blocking them. Hold the app's picture, tap App info, then turn on Notifications." : 'No problem. You can turn them on under Help.');
+  store.set(NUDGE, { ...store.get(NUDGE), on: true });
+  $('#v-help').innerHTML = ''; render();
+  // The first one comes right away, so he knows what they look like.
+  const t = now(), reg = await navigator.serviceWorker.ready;
+  await show(reg, isNudgeDay(config, t) ? nudgeFor(config, state, t) : { title: 'It works, Dad!', body: "This is what my reminders look like.", item: '' }).catch(() => {});
+  await keepNudging().catch(() => toast("Reminders need the internet to start. They'll finish by themselves next time you open this."));
+}
+async function stopNudging() {
+  store.set(NUDGE, { ...store.get(NUDGE), on: false });
+  $('#v-help').innerHTML = ''; render(); toast('Reminders are off.');
+  await signOff(await navigator.serviceWorker.ready).catch(() => {});
+}
+// A tap on a reminder goes to that gift.
+async function goToGift(id) {
+  if (!state?.toured || sheet.open || !$('#tour').hidden || $('#egg').open) return;
+  go('home');
+  await document.fonts.ready; // the letters change how tall the tickets are
+  const el = id && $(`#tickets [data-id="${CSS.escape(id)}"]`);
+  if (el) scrollTo(0, scrollY + el.getBoundingClientRect().top - 90);
+}
+
 /* ---------- screens ---------- */
 function useBy(c) {
-  const start = L.autoStart(config, c), last = new Date(L.firstOf(start) - 864e5);
-  if (L.monthOf(now()) < start) return `Use by ${long(last)}`;
-  return `${c.count === 1 ? 'It' : 'The next one'} uses itself on ${long(L.firstOf(L.schedule(state, config, now()).find(r => r.item === c).month))}`;
+  const start = L.autoStart(config, c), last = new Date(L.useDay(config, start) - 864e5);
+  if (L.coveredMonth(config, now()) < start) return `Use by ${long(last)}`;
+  return `${c.count === 1 ? 'It' : 'The next one'} uses itself on ${long(L.useDay(config, L.schedule(state, config, now()).find(r => r.item === c).month))}`;
 }
 
 function notes() {
@@ -153,8 +207,8 @@ const RIDDLES = {
 };
 
 function helpHTML() {
-  const sneaky = L.monthOf(now()) >= config.sneakyFrom;
-  const last = long(L.firstOf(config.sneakyFrom) - 864e5);
+  const sneaky = L.daysToSneaky(config, now()) <= 0;
+  const last = long(L.useDay(config, config.sneakyFrom) - 864e5);
   return `<div class="sheetlike"><h2>How to use a ${one()}</h2><ol class="how">
     <li><span><b>Pick a ${one()}</b>Tap ${cap(many())} at the bottom and scroll through them.</span></li>
     <li><span><b>Tap "Use one" or "Use&nbsp;it"</b>You can add a note, like how much the bill is.</span></li>
@@ -163,13 +217,14 @@ function helpHTML() {
     <button class="btn pine" data-do="tour">Show me around</button></div>
   <div class="sheetlike"><h2>Questions</h2>
     <details><summary>Do I need the internet?</summary><p>Only to cash one in. You can look at your ${many()} anywhere. If you use one while you're offline, the email waits and sends itself when your phone is back online.</p></details>
-    <details><summary>Do they run out of time?</summary><p>${sneaky ? `You can't lose them. Through the year, on the 1st of the month, the leftovers take turns using themselves until they're all gone. You can still use them yourself any time.` : `Each one says "Use by ${last}." Only Santa knows what happens after that. Find his hidden secrets and he might tell you.`}</p></details>
+    <details><summary>Do they run out of time?</summary><p>${sneaky ? `You can't lose them. Through the year, a week before each month starts, the leftovers take turns using themselves until they're all gone. You can still use them yourself any time.` : `Each one says "Use by ${last}." Only Santa knows what happens after that. Find his hidden secrets and he might tell you.`}</p></details>
     <details><summary>What if I tapped one by mistake?</summary><p>Nothing is used until you tap "Yes, use it." If you did that too, just tell me, and I'll add it back.</p></details>
     <details><summary>Will I get more?</summary><p>Maybe. New ones show up on the ${cap(many())} page by themselves with a yellow New tag.</p></details>
     <details><summary>How do I know you got it?</summary><p>Look on the Used page.</p><ul><li>It says <b>Sent</b> when an email is on its way</li><li>It says <b>Waiting to send</b> if your phone is offline</li></ul></details>
     <details><summary>I have a new phone</summary><p>Ask me for the link and the newest code. Open the link first, then paste the code here.</p><div class="stack"><textarea id="code" rows="3" aria-label="Code from the email" autocomplete="off"></textarea><button class="btn quiet" data-do="restore">Bring back my used ${many()}</button></div></details></div>
   <div class="sheetlike stack"><h2>More</h2>
     <button class="btn quiet" data-do="big">${document.documentElement.classList.contains('bigger') ? 'Make the words smaller' : 'Make the words bigger'}</button>
+    ${canNudge() ? `<button class="btn quiet" data-do="${nudgesOn() ? 'stopnudge' : 'nudge'}">${nudgesOn() ? 'Turn off reminders' : 'Turn on reminders'}</button>` : ''}
     ${letter ? '<button class="btn quiet" data-do="letter">Read my letter</button><button class="btn quiet" data-do="intro">Open the present again</button>' : ''}</div>
   <p class="riddle">${RIDDLES[L.hunt(state, config).next] || "You found every surprise. Knock on the chimney five times whenever you'd like to see Santa again."}</p>
   <p class="ver">Version ${VERSION}, build ${BUILD}</p>`;
@@ -222,12 +277,12 @@ function reveal() {
   const autos = state.events.filter(e => e.kind === 'auto'), news = autos.slice(state.autoSeen);
   if (!news.length || sheet.open || tearing) return;
   const first = !state.autoSeen, left = L.totalLeft(state, config), counts = {};
-  news.forEach(e => { counts[e.title] = (counts[e.title] || 0) + 1; });
+  news.forEach(e => { (counts[e.title] ||= []).push(e); });
   open(`<div class="stampbox"><div class="panel">${picture('gift')}</div><div class="stamp">SNEAKY!</div></div><div class="in">
     <h2>${first ? "You didn't think I'd let you skip these, did you?" : news.length === 1 ? `Another ${one()} used itself` : `More ${many()} used themselves`}</h2>
     <p>${first ? `Your ${many()} never run out. When you leave them, they use themselves.` : 'Whether you like it or not.'} This time:</p>
-    <ul class="log">${Object.entries(counts).map(([t, n]) => `<li><b>${esc(t)}</b><span>${n === 1 ? 'Used once for you' : `Used ${n} times for you`}</span></li>`).join('')}</ul>
-    <p>${left ? `You still have ${left} left. The next one uses itself on ${long(L.firstOf(L.schedule(state, config, now())[0].month))}, unless you get there first.` : "That's every last one. I love you, Dad."}</p>
+    <ul class="log">${Object.entries(counts).map(([t, es]) => `<li><b>${esc(t)}</b><span>${es.length === 1 ? `Used for ${monthName(es[0].at)}` : `Used ${es.length} times for you`}</span></li>`).join('')}</ul>
+    <p>${left ? `You still have ${left} left. The next one uses itself on ${long(L.useDay(config, L.schedule(state, config, now())[0].month))}, unless you get there first.` : "That's every last one. I love you, Dad."}</p>
     <button class="btn" data-close>${first ? 'You got me' : 'Okay'}</button></div>`, 'berry');
   state.autoSeen = autos.length; save();
 }
@@ -240,11 +295,11 @@ function santa(finale) {
   // The 2028 dates of the gifts he still has, one entry for each month.
   const months = [];
   for (const { month, item } of L.schedule(state, config, now())) {
-    const date = long(L.firstOf(month));
-    if (months.at(-1)?.date !== date) months.push({ date, gifts: [] });
+    const date = long(L.useDay(config, month));
+    if (months.at(-1)?.date !== date) months.push({ date, covers: monthName(L.firstOf(month)), gifts: [] });
     months.at(-1).gifts.push({ title: esc(item.title), colour: colour(item) });
   }
-  openEgg($('#egg'), { ...h, months, done: h.done || state.scrollSeen, finale, lastDay: long(L.firstOf(config.sneakyFrom) - 864e5), starts: monthName(L.firstOf(config.sneakyFrom)) });
+  openEgg($('#egg'), { ...h, months, done: h.done || state.scrollSeen, finale, lastDay: long(L.useDay(config, config.sneakyFrom) - 864e5), starts: long(L.useDay(config, config.sneakyFrom)) });
 }
 // The first time every surprise is found, Santa comes by himself, as soon as nothing else is open.
 function finale() {
@@ -268,7 +323,7 @@ const steps = [
 function tour() {
   go('home');
   const box = $('#tour'); let i = 0;
-  const finish = () => { box.hidden = true; box.innerHTML = ''; removeEventListener('resize', place); document.body.style.overflow = ''; state.toured = true; save(); scrollTo(0, 0); reveal(); };
+  const finish = () => { box.hidden = true; box.innerHTML = ''; removeEventListener('resize', place); document.body.style.overflow = ''; state.toured = true; save(); scrollTo(0, 0); reveal(); askToNudge(); };
   const place = () => {
     const el = $(steps[i][0]); if (!el) return next(1);
     if (steps[i][0] !== 'nav') scrollTo(0, scrollY + el.getBoundingClientRect().top - 130);
@@ -307,12 +362,15 @@ document.addEventListener('click', async ev => {
   else if (d.use) askToUse(d.use);
   else if ('close' in d) { sheet.close(); render(); }
   else if (d.text) sendAsText(state.events.find(e => e.id === d.text));
+  else if (d.do === 'nudge') { state.nudgeAsked = true; save(); startNudging(); }
+  else if (d.do === 'nonudge') { state.nudgeAsked = true; save(); sheet.close(); }
+  else if (d.do === 'stopnudge') stopNudging();
   else if (d.do === 'tour') tour();
   else if (d.do === 'big') { document.documentElement.classList.toggle('bigger'); if (!PREVIEW) store.set(BIG, document.documentElement.classList.contains('bigger')); $('#v-help').innerHTML = ''; render(); }
   else if (d.do === 'letter') open(`<div class="in"><div class="paper" style="padding:0 0 .5rem">${letterHTML(letter, esc)}</div><button class="btn" data-close>Close</button></div>`);
   else if (d.do === 'intro') { await playIntro($('#intro'), letter, esc, config.vouchers.map(colour)); scrollTo(0, 0); }
   else if (d.do === 'restore') {
-    try { const s = L.fromBackup($('#code').value); s.known = state.known; s.found = state.found; s.scrollSeen = state.scrollSeen; state = s; save(); go('home'); refresh(); toast(`Your used ${config.words.many} are back.`); }
+    try { const s = L.fromBackup($('#code').value); s.known = state.known; s.found = state.found; s.scrollSeen = state.scrollSeen; s.nudgeAsked = state.nudgeAsked; state = s; save(); go('home'); refresh(); toast(`Your used ${config.words.many} are back.`); }
     catch { toast("That code didn't work. Copy all of it and try again."); }
   }
 });
@@ -332,7 +390,7 @@ async function wake() {
   letter = await unlock(config.letter, savedKey());
   refresh(); noticeNew(); render();
   if (state.toured) { reveal(); finale(); }
-  flush();
+  flush(); keepNudging().catch(() => {});
 }
 
 const standalone = () => matchMedia('(display-mode: standalone)').matches;
@@ -406,6 +464,8 @@ async function start() {
     $('#gate').innerHTML = '<div><h1>Almost there</h1><p>This needs the internet the very first time. Connect, then try again.</p><button class="btn" onclick="location.reload()">Try again</button></div>';
     return;
   }
+  const tapped = location.hash.match(/^#gift=(.*)$/);
+  if (tapped) history.replaceState(null, '', location.pathname + location.search);
   const linkKey = keyFrom(location.hash);
   if (linkKey) { if (await unlock(config.letter, linkKey)) keepKey(linkKey); history.replaceState(null, '', location.pathname + location.search); }
   letter = await unlock(config.letter, savedKey());
@@ -414,13 +474,13 @@ async function start() {
   if (!PREVIEW) navigator.storage?.persist?.().catch(() => {});
   if (!state.opened) return first();
   $('#app').hidden = false; refresh(); noticeNew(); render();
-  if (state.toured) { reveal(); finale(); } else tour();
-  flush();
+  if (state.toured) { reveal(); finale(); askToNudge(); if (tapped) goToGift(decodeURIComponent(tapped[1])); } else tour();
+  flush(); keepNudging().catch(() => {});
 }
 const sendNow = () => { tries = 0; flush(); };
-addEventListener('online', () => { render(); sendNow(); });
+addEventListener('online', () => { render(); sendNow(); if (state?.opened) keepNudging().catch(() => {}); });
 // Android sent one in the background: mark it as sent here too.
-navigator.serviceWorker?.addEventListener('message', e => { if (e.data === 'mail' && state) sendNow(); });
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data === 'mail' && state) sendNow(); if (e.data?.gift !== undefined) goToGift(e.data.gift); });
 addEventListener('offline', render);
 document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(retry); else if (!PREVIEW) { tries = 0; wake(); } });
 start();

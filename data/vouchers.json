@@ -5,6 +5,7 @@
   },
   "emailKey": "18661a78-fe70-4612-92b4-c8157bf2837b",
   "sneakyFrom": "2028-01",
+  "leadDays": 7,
   "letter": {
     "locked": "vWtuCDWnMdGvvEQM.4fp0y1Yi5GL8sEwoR0PNpJAAW-9v73yz4hp0Tq8PaPmK0XplVwYYFkeoK3JV2Nhs1cS5MFg2iT64mv2JkKUIqdHskd56oXvUea5vEDw5eLwq1C-CZ7_D4ksit4mJtZ6Tyj84BrZJr_4NEV62efT7vk-AlLwj5jH2hotUdadPij_4Xm1U2F14jqRrQDFX6uQ33_EO1MmIOGD1VjBoCkTpF3kE788FBruURxGnNuQrqYqhcU2RalbKBfVttD6U5DYocOl2R847OaBtHBa1GhygVkMBU5K8WfOhTSVL-KSPW9tAtpdghgTgTiB9fGrNUSqGX-XIeJVPJVvh_5WhAUlfbkSUOXgj7kTjlmk3Eim5wNi-dfaNXTmqcpsgsYWcTpzX-C18sKm9Hi6pI2rj_Rs_qmkWuRDaLxoCfzzNeyZQBTWOSS_ytehF2dS5-ChXN41cjexPJ2Z9UvFF5_KKT2ypH6K34Saw_SKO_4RutUxAJB8hJdwx9oXx3g1X1zb0DzkVAvOord9Fn98piYcvlZZz8VxbyyDidXwV7MUX72artUHYhjAx9zyGyCyn8uKdReBYc7qd3S4A9Cys-FBUk1gMxkO25X3LtxrUzv0YgGSv9s9LT9P-yv98QWeaRtUlOCaJxq_phCBaJYdHpoHKMP2RJeBglyNUadATV5NCXh98OeHUmX3IBMCK6xtK6SRzhBkA2d9gX-GRZEDpefP2BmPzSKtrLdLg8YlrrmqUw3XJaB3ZLY7aXy3JEXGhRgdT-lki8RHQU3K7v25vcv1VtChoumZ8eL7w_0vLYVMY73aozbIa10z72r1BLqdyV65-7Ik6XLBjQqdNf4rcX73fi74yB4Cwp5ix8JpJ6EOoBLUI2NXNqx_iGAm2KakX1makYc8bUMWK2eCeI3yW5vLkVwMM2jAjEx84koT1a_bP"
   },
@@ -19,6 +20,14 @@
       "count": 12,
       "colour": "berry",
       "picture": "house",
+      "dueFirst": true,
+      "nudges": [
+        ["Psst, Dad", "Want to skip this one? It's on me."],
+        ["Knock knock, Dad", "It's your free rent. Shall we use one?"],
+        ["Hey, Dad", "Or is it? You have a gift for that."],
+        ["Dad, quick question", "Pay it, or skip it? I vote skip."],
+        ["Guess what, Dad", "This one could be on me. Just tap."]
+      ],
       "added": "2026-12-25"
     },
     {
@@ -28,6 +37,9 @@
       "count": 1,
       "colour": "plum",
       "picture": "umbrella",
+      "nudges": [
+        ["Renewal time, Dad", "Your tenant insurance renews next month. This year is on me."]
+      ],
       "added": "2026-12-25",
       "autoMonths": [9]
     },
@@ -38,6 +50,11 @@
       "count": 4,
       "colour": "night",
       "picture": "tv",
+      "nudges": [
+        ["Good TV, better price", "There's a Bell bill coming this month. Why not knock 50% off it?"],
+        ["Pass the remote, Dad", "This month's Bell bill could be cut in half. Want to?"],
+        ["Now showing: 50% off", "Your next Bell bill, starring half the price. Tap to use it."]
+      ],
       "added": "2026-12-25",
       "autoMonths": [3, 6, 9, 12]
     },
@@ -48,6 +65,11 @@
       "count": 4,
       "colour": "pine",
       "picture": "phone",
+      "nudges": [
+        ["Ring ring, Dad", "It's your Rogers bill. Want to knock 50% off this month?"],
+        ["You have a gift waiting", "Half of this month's Rogers bill is on me. Just tap."],
+        ["Hello, is this Dad?", "Your 50% off is calling. Use it on this month's Rogers bill."]
+      ],
       "added": "2026-12-25",
       "autoMonths": [1, 4, 8, 12]
     },
@@ -58,6 +80,11 @@
       "count": 4,
       "colour": "rust",
       "picture": "popcorn",
+      "nudges": [
+        ["Movie night, Dad?", "This month of Netflix could be on me."],
+        ["Grab the popcorn", "I've got Netflix this month, if you tap here."],
+        ["Are you still watching?", "Good. Let this month of Netflix be on me."]
+      ],
       "added": "2026-12-25",
       "autoMonths": [2, 5, 10, 12]
     },
@@ -68,6 +95,10 @@
       "count": 4,
       "colour": "teal",
       "picture": "parcel",
+      "nudges": [
+        ["Special delivery, Dad", "A free month of Amazon Prime is waiting for you."],
+        ["Ding dong", "It's a free month of Prime. Tap to open the door."]
+      ],
       "added": "2026-12-25",
       "autoMonths": [3, 7, 11, 12]
     }

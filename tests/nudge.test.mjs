@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createPublicKey, verify, webcrypto } from 'node:crypto';
+import * as L from '../logic.js';
+import { isNudgeDay, nudgeFor, phoneCode, readPhoneCode } from '../nudge.js';
+import { pushHeaders } from '../tools/remind.mjs';
+const config = () => JSON.parse(readFileSync(new URL('../data/vouchers.json', import.meta.url)));
+const D = (y, m, d, h = 10) => new Date(y, m - 1, d, h), of = (c, id) => c.vouchers.find(x => x.id === id);
+
+test('two reminder days a month in 2027, one in 2028, then none', () => {
+  const c = config(), days = [];
+  for (const d = D(2026, 12, 26); d < D(2030, 1, 1); d.setDate(d.getDate() + 1)) if (isNudgeDay(c, d)) days.push(d.toLocaleDateString('en-CA'));
+  assert.deepEqual(days.slice(0, 5), ['2027-01-01', '2027-01-25', '2027-02-01', '2027-02-22', '2027-03-01']);
+  assert.equal(days.filter(d => d.startsWith('2027')).length, 24);
+  assert.equal(days.filter(d => d.startsWith('2028')).length, 11);
+  assert.ok(days.includes('2027-12-25') && !days.includes('2028-01-01')); assert.equal(days.at(-1), '2028-11-24');
+});
+test('rent a week ahead, bills on the 1st taking turns, insurance in August', () => {
+  const c = config(), s = L.emptyState(), on = (m, d) => nudgeFor(c, s, D(2027, m, d)).item;
+  for (let m = 1; m <= 11; m++) assert.equal(nudgeFor(c, s, L.useDay(c, L.addMonths('2027-01', m))).item, 'free-rent');
+  assert.deepEqual([1, 2, 3, 4, 8].map(m => on(m, 1)), ['half-bell-bill', 'half-rogers-bill', 'free-netflix', 'free-prime', 'tenant-insurance']);
+  assert.match(nudgeFor(c, s, D(2027, 1, 25)).body, /^Rent is due in a week\./);
+  assert.match(nudgeFor(c, s, D(2027, 1, 28)).body, /^Rent is due in 4 days\./); // it was off or offline
+});
+test('never a gift he just used or ran out of', () => {
+  const c = config(), s = L.emptyState();
+  L.redeem(s, of(c, 'free-rent'), D(2027, 1, 20)); assert.notEqual(nudgeFor(c, s, D(2027, 1, 25)).item, 'free-rent');
+  assert.equal(nudgeFor(c, s, D(2027, 2, 22)).item, 'free-rent');
+  for (let i = 0; i < 4; i++) L.redeem(s, of(c, 'half-rogers-bill'), D(2026, 12, 26));
+  assert.equal(nudgeFor(c, s, D(2027, 2, 1)).item, 'free-netflix');
+  const all = L.emptyState(); for (const v of c.vouchers) for (let i = 0; i < v.count; i++) L.redeem(all, v, D(2027, 1, 2));
+  assert.ok(nudgeFor(c, all, D(2027, 3, 1)).body);
+});
+test('from Christmas Day 2027 it tells him rent took care of itself, and not a day before', () => {
+  const c = config(), s = L.emptyState();
+  assert.match(nudgeFor(c, s, D(2027, 12, 25)).body, /Rent for January/); assert.doesNotMatch(nudgeFor(c, s, D(2027, 12, 1)).body, /itself/);
+});
+test('a gift added in the workshop has words too', () => {
+  const c = config(); c.vouchers = [{ id: 'x', title: 'Dinner Out', count: 2, added: '2027-01-01' }];
+  assert.match(nudgeFor(c, L.emptyState(), D(2027, 2, 1)).body, /Dinner Out/);
+});
+test('the code survives an email, and the push is signed with the phone\'s own key', async () => {
+  const pair = await webcrypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']), { x, y, d } = await webcrypto.subtle.exportKey('jwk', pair.privateKey);
+  const phone = { endpoint: 'https://push.example.com/abc', key: { x, y, d } };
+  assert.deepEqual(readPhoneCode(phoneCode(phone).replace(/(.{70})/g, '$1\n ')), phone);
+  assert.throws(() => readPhoneCode(phoneCode(phone).slice(0, 90)));
+  const [, t, k] = pushHeaders(phone).Authorization.match(/^vapid t=(.+), k=(.+)$/), [h, b, sig] = t.split('.');
+  assert.equal(JSON.parse(Buffer.from(b, 'base64url')).aud, 'https://push.example.com'); assert.equal(Buffer.from(k, 'base64url').length, 65);
+  assert.ok(verify('sha256', Buffer.from(`${h}.${b}`), { key: createPublicKey({ key: { kty: 'EC', crv: 'P-256', x, y }, format: 'jwk' }), dsaEncoding: 'ieee-p1363' }, Buffer.from(sig, 'base64url')));
+});

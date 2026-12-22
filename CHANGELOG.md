@@ -2,6 +2,11 @@
 
 The version says how finished the app is. The build number goes up by one with every update and never resets.
 
+## 0.1, build 21
+
+- Reminders: a pop-up on the 1st for a bill, and one 7 days before rent is due on the 1st. The phone picks one he still has and hasn't just used. They ask first, and Help has a button to turn them on or off.
+- Gifts say "Use by December 24, 2027." From Christmas Day on, leftovers use themselves 7 days before the month they cover, so January 2028's rent is covered.
+
 ## 0.1, build 20
 
 - A gift used offline sends its email by itself once the internet is back, with no refresh, even if the first try fails.

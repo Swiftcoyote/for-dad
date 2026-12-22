@@ -57,14 +57,14 @@ export function openEgg(box, { lastDay, starts, months, found, total, done, fina
     <div class="fine" hidden><article><h2 tabindex="-1">The Fine Print</h2><ol>
       <li>The use of these gifts is required.</li>
       <li>They can't be refused, returned, or forgotten.</li>
-      <li>Any gift not used by ${lastDay} will be used automatically, starting in ${starts}.</li>
+      <li>Any gift not used by ${lastDay} will be used automatically, starting on ${starts}.</li>
       <li>Whether you like it or not, the automated system cannot be undone, turned off or reset.</li>
-      <li>Leftover gifts take turns, on the 1st of the month, until every last one is gone.</li>
+      <li>Leftover gifts take turns, a week before each month starts, until every last one is gone.</li>
       <li><button class="show" data-egg="plan">Show the consumption schedule</button></li>
       <li>No appeals. Hugs accepted.</li></ol>
       <p class="witness">Witnessed by Santa</p></article><button class="btn" data-egg="close">Fine, you got me</button></div>
     <div class="fine plan" hidden><article><h2 tabindex="-1">The Consumption Schedule</h2>${months.length ? `<p>These are the gifts you have left. Use one yourself, and it comes off this list.</p>
-      ${months.map(m => `<h3>${m.date}</h3><ul>${m.gifts.map(g => `<li class="${g.colour}">${g.title}</li>`).join('')}</ul>`).join('')}` : '<p>Every last gift is used. There is nothing left to schedule.</p>'}</article>
+      ${months.map(m => `<h3>${m.date}</h3><p>For ${m.covers}</p><ul>${m.gifts.map(g => `<li class="${g.colour}">${g.title}</li>`).join('')}</ul>`).join('')}` : '<p>Every last gift is used. There is nothing left to schedule.</p>'}</article>
       <button class="btn" data-egg="rules">Back to the fine print</button></div>`;
   box.classList.toggle('finale', !!finale);
   box.showModal();
