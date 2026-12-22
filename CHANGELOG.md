@@ -1,6 +1,10 @@
 # Versions
 
-The version says how finished the app is. The build number goes up by one with every update and never resets.
+Dad's gift is the Christmas 2026 Edition, and that name stays. The version goes up when something new is added. The build number goes up by one with every update and never resets.
+
+## 1.0, build 22
+
+- The app is now the Christmas 2026 Edition, version 1.0. Both show at the bottom of Help and in the emails.
 
 ## 0.1, build 21
 

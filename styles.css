@@ -30,6 +30,7 @@ nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stro
 .note{background:var(--gold);color:#2b2000;border-radius:14px;padding:.9rem 1.1rem;margin-bottom:1rem}
 .note b{display:block;font-size:1.1rem}
 .ver{color:#d3e8df;text-align:center;font-size:.9rem;padding:.5rem}
+.ver b{display:block;color:#fff;font-size:1.05rem}
 .ticket{position:relative;margin-bottom:1.3rem;filter:drop-shadow(0 5px 0 #06221a)}
 .ticket .top,.ticket .stub{background:var(--paper)}
 .ticket .top{border-radius:16px 16px 0 0;overflow:hidden;-webkit-mask:radial-gradient(circle 11px at 0 100%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 100%,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 11px at 0 100%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 100%,#0000 98%,#000) right/51% 100% no-repeat}
