@@ -228,7 +228,7 @@ document.addEventListener('click', async ev => {
   else if (d.do === 'tour') tour();
   else if (d.do === 'big') { document.documentElement.classList.toggle('bigger'); if (!PREVIEW) store.set(BIG, document.documentElement.classList.contains('bigger')); $('#v-help').innerHTML = ''; render(); }
   else if (d.do === 'letter') open(`<div class="in"><div class="paper" style="padding:0 0 .5rem">${letterHTML(letter, esc)}</div><button class="btn" data-close>Close</button></div>`);
-  else if (d.do === 'intro') { await playIntro($('#intro'), letter, esc); scrollTo(0, 0); }
+  else if (d.do === 'intro') { await playIntro($('#intro'), letter, esc, config.vouchers.map(colour)); scrollTo(0, 0); }
   else if (d.do === 'restore') {
     try { const s = L.fromBackup($('#code').value); s.known = state.known; state = s; save(); go('home'); refresh(); toast(`Your used ${config.words.many} are back.`); }
     catch { toast("That code didn't work. Copy all of it and try again."); }
@@ -306,7 +306,7 @@ function previewBar() {
 }
 
 async function first(replay) {
-  await playIntro($('#intro'), letter, esc);
+  await playIntro($('#intro'), letter, esc, config.vouchers.map(colour));
   $('#app').hidden = false; state.opened = true; save();
   if (!replay) refresh();
   noticeNew(); render(); tour();
