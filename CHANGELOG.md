@@ -2,6 +2,10 @@
 
 The version says how finished the app is. The build number goes up by one with every update and never resets.
 
+## 0.1, build 10
+
+- Two clues to the Easter egg: Santa's hat peeks out of the chimney now and then, and there is a riddle at the bottom of Help.
+
 ## 0.1, build 9
 
 - The tickets that pop out of the present have no words now. There is one for each kind of gift, in its own colour, and adding a gift adds a ticket.

@@ -9,7 +9,7 @@ export function tapChimney(hit) {
   const t = Date.now();
   taps = t - last < GAP ? taps + 1 : 1; last = t;
   const puff = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-  puff.setAttribute('class', 'puff'); puff.setAttribute('cx', 188); puff.setAttribute('cy', 10); puff.setAttribute('r', 5 + taps);
+  puff.setAttribute('class', 'puff'); puff.setAttribute('cx', 188); puff.setAttribute('cy', 14); puff.setAttribute('r', 5 + taps);
   hit.before(puff); setTimeout(() => puff.remove(), 1200);
   if (taps < TAPS) return false;
   taps = 0; return true;
