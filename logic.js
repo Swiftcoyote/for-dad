@@ -1,7 +1,7 @@
 // The rules of the gift book. No screen code in here, so it can be tested on its own.
 
 export const COLOURS = ['berry', 'pine', 'night', 'plum'];
-export const PICTURES = ['house', 'phone', 'bell', 'bulb', 'car', 'fork', 'umbrella', 'gift'];
+export const PICTURES = ['house', 'phone', 'tv', 'bell', 'bulb', 'car', 'fork', 'umbrella', 'gift'];
 
 export const monthOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 export const addMonths = (ym, n) => {
@@ -10,7 +10,19 @@ export const addMonths = (ym, n) => {
 };
 export const firstOf = ym => { const [y, m] = ym.split('-').map(Number); return new Date(y, m - 1, 1); };
 
-export const emptyState = () => ({ v: 1, opened: false, toured: false, events: [], cursor: '', known: null, autoSeen: 0 });
+export const emptyState = () => ({ v: 1, opened: false, toured: false, events: [], cursor: '', known: null, autoSeen: 0, found: [], scrollSeen: false });
+
+// The hunt: these pictures each hide a surprise. Dad finds Santa in the house first, then the others in any order,
+// and finding them all opens Santa's scroll. A gift with any other picture doesn't count.
+export const HIDING = ['house', 'umbrella', 'tv', 'phone'];
+export function hunt(state, config) {
+  const all = [...new Set(config.vouchers.map(c => c.picture))].filter(p => HIDING.includes(p));
+  const missing = all.filter(p => !state.found.includes(p));
+  return { total: all.length, found: all.length - missing.length, next: missing.includes('house') ? 'house' : missing[0], done: all.length > 0 && !missing.length };
+}
+// Returns true if tapping this picture may start its surprise.
+export const canPlay = (state, config, picture) => HIDING.includes(picture) && (picture === 'house' || hunt(state, config).next !== 'house');
+export function find(state, picture) { if (!state.found.includes(picture)) state.found = [...state.found, picture]; }
 
 // Returns a list of plain-English problems. An empty list means the file is good.
 export function problems(c) {

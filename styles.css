@@ -35,7 +35,7 @@ nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stro
 .ticket .top{border-radius:16px 16px 0 0;overflow:hidden;-webkit-mask:radial-gradient(circle 11px at 0 100%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 100%,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 11px at 0 100%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 100%,#0000 98%,#000) right/51% 100% no-repeat}
 .ticket .stub{border-radius:0 0 16px 16px;padding:1rem 1.1rem 1.1rem;-webkit-mask:radial-gradient(circle 11px at 0 0,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 0,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 11px at 0 0,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 0,#0000 98%,#000) right/51% 100% no-repeat;position:relative}
 .ticket .stub::before{content:"";position:absolute;top:-1px;left:18px;right:18px;border-top:3px dashed #b9c9c1}
-.panel{height:8.2rem;background:var(--c);position:relative}
+.panel{height:min(8.2rem,38vw);background:var(--c);position:relative}
 .pic{display:block;width:100%;height:calc(100% + 1px)}
 .new{position:absolute;top:12px;left:12px;background:var(--gold);color:#2b2000;font-weight:700;border-radius:8px;padding:.1rem .6rem}
 .words{padding:1rem 1.1rem 1.1rem}
@@ -81,7 +81,7 @@ dialog[open]{animation:up .28s cubic-bezier(.2,.9,.3,1)}
 .in h2{font-size:1.65rem;color:var(--c,var(--pine))}
 .in>p{margin:.6rem 0 1rem}
 .stampbox{position:relative;overflow:hidden}
-.stampbox .panel{height:10rem}
+.stampbox .panel{height:min(10rem,46vw)}
 .stamp{position:absolute;left:50%;top:50%;font:400 2.7rem/1 Alfa,serif;color:#fff;background:var(--berry);border:5px solid #fff;outline:5px solid var(--berry);border-radius:8px;padding:.35rem .9rem .45rem;transform:translate(-50%,-50%) rotate(-9deg);animation:stamp .45s .25s cubic-bezier(.2,1.4,.4,1) backwards}
 .night .stamp,.pine .stamp,.plum .stamp{background:var(--berry)}
 @keyframes stamp{from{transform:translate(-50%,-50%) rotate(12deg) scale(3);opacity:0}}
@@ -157,15 +157,54 @@ dialog[open]{animation:up .28s cubic-bezier(.2,.9,.3,1)}
 #tickets .smoke{animation:clear 18s 3s infinite}
 @keyframes peek{0%,14%,100%{transform:translateY(26px)}3%,11%{transform:none}5%,9%{transform:translateX(-1px)}7%{transform:translateX(1px)}}
 @keyframes clear{0%,15%,100%{opacity:.7}2%,12%{opacity:0}}
+/* The surprises hidden in the other pictures */
+.hot{cursor:default;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.pic .drop{animation:drop .7s cubic-bezier(.2,1.5,.4,1) backwards}
+@keyframes drop{from{transform:translateY(-90px)}}
+.lit{animation:fade .35s backwards}
+.deer{animation:trot 1.4s .9s linear backwards}
+.deer.still{animation:none}
+.deer.off{animation:trotoff 1.4s linear forwards}
+@keyframes trot{0%{transform:translate(130px,0)}15%{transform:translate(108px,-4px)}30%{transform:translate(86px,0)}45%{transform:translate(64px,-4px)}60%{transform:translate(42px,0)}75%{transform:translate(20px,-4px)}90%,100%{transform:none}}
+@keyframes trotoff{to{transform:translateX(130px)}}
+.nose{animation:nose 1.4s infinite alternate}
+@keyframes nose{to{opacity:.5}}
+.press{opacity:0;animation:press .5s}
+@keyframes press{from{opacity:.7}}
+.picture-on{transform-origin:72px 39px;animation:tvon .35s ease-out backwards}
+@keyframes tvon{from{transform:scaleY(.03)}}
+.blink{animation:blink 1.3s steps(1) infinite}
+.blink.b{animation-delay:-.65s}
+@keyframes blink{50%{opacity:.2}}
+.flake{animation:flake 5s linear infinite}
+@keyframes flake{from{transform:translateY(-14px)}to{transform:translateY(100px)}}
+.ring{transform-origin:66px 64px;animation:ring .9s infinite}
+@keyframes ring{0%,50%,100%{transform:none}8%,24%,40%{transform:rotate(-4deg)}16%,32%{transform:rotate(4deg)}}
+.hat-on{transform-box:fill-box;transform-origin:50% 100%;animation:haton .8s 1.4s ease-in-out backwards}
+@keyframes haton{from{transform:translate(27px,24px) rotate(20deg)}55%{transform:translate(14px,-6px) rotate(12deg)}}
+.arm{animation:arm .5s 2.2s backwards}
+@keyframes arm{from{opacity:0}}
+.reach{opacity:0;animation:reach .3s 2s backwards}
+@keyframes reach{from{opacity:1}}
+.wave{transform-box:fill-box;transform-origin:100% 100%;animation:wave .5s infinite alternate ease-in-out}
+@keyframes wave{to{transform:rotate(14deg)}}
 .riddle{color:#d3e8df;text-align:center;font:400 1.15rem/1.45 Kalam,cursive;padding:.6rem 1rem 0;text-wrap:balance}
 #egg{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border-radius:0;overflow:hidden;background:#0b1d42;color:#fff;animation:none}
 #egg .scene,#egg canvas{position:absolute;inset:0;width:100%;height:100%}
 #egg canvas{pointer-events:none}
 #egg .hello{position:absolute;left:20px;right:20px;top:calc(9% + var(--top));text-align:center;animation:fade .5s 1.3s backwards}
 #egg .hello h1{font-size:clamp(2.5rem,13vw,4.2rem)}
-#egg .hello p{font-size:1.3rem;margin-top:.4rem}
+#egg .hello p{font-size:1.3rem;margin-top:.4rem;text-wrap:balance}
 #egg .go{position:absolute;left:24px;right:24px;bottom:calc(1.4rem + var(--bot));max-width:420px;margin:auto;display:grid;gap:.7rem;animation:fade .5s 1.6s backwards}
 #egg .santa{animation:pop 1s .4s cubic-bezier(.2,1.35,.4,1) backwards}
+/* All found: the tag and ribbon go, and the scroll rolls open */
+#egg.finale .tied{opacity:0}
+#egg.finale .tied{animation:untie .4s 2.6s backwards}
+@keyframes untie{from{opacity:1}}
+#egg.finale .santa.tied{animation:pop 1s .4s cubic-bezier(.2,1.35,.4,1) backwards,untie .4s 2.6s backwards}
+#egg.finale .scroll{transform-origin:200px 517px;animation:unroll2 .6s 2.8s ease-out backwards}
+@keyframes unroll2{from{transform:scaleY(.1);opacity:0}}
+#egg.finale .go{animation-delay:3.4s}
 @keyframes pop{from{transform:translateY(330px)}}
 @keyframes fade{from{opacity:0}}
 #egg.read .hello,#egg.read .go{visibility:hidden}
