@@ -68,10 +68,15 @@ export function snow(canvas) {
   };
 }
 
-// Silent Night (1818, public domain), played on a made-up music box. No sound file needed.
-const TUNE = 'G3A1G2E6G3A1G2E6d4d2B6c4c2G6A4A2c3B1A2G3A1G2E6A4A2c3B1A2G3A1G2E6d4d2f3d1B2c6e6c2G2E2G3F1D2C12';
-const HZ = { C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99, A: 880, B: 987.77, c: 1046.5, d: 1174.66, e: 1318.51, f: 1396.91 };
-const BASS = [261.63, 261.63, 261.63, 261.63, 196, 196, 261.63, 261.63, 174.61, 174.61, 261.63, 261.63, 174.61, 174.61, 261.63, 261.63, 196, 196, 261.63, 261.63, 261.63, 196, 261.63, 261.63];
+// Jingle Bells (1857) while the present bursts open, then Auld Lang Syne (1799) for the letter.
+// Both are in the public domain, played on a made-up music box. No sound file needed.
+const JINGLE = 'E1E1E2E1E1E2E1G1C1.5D.5E4F1F1F1.5F.5F1E1E1E.5E.5G1G1F1D1C4';
+const JINGLE_BASS = [[261.63, 329.63], [261.63, 329.63], [261.63, 329.63], [261.63, 329.63], [174.61, 349.23], [261.63, 329.63], [196, 349.23], [261.63, 329.63]];
+const TUNE = 'g1C1.5C.5C1E1D1.5C.5D1E1C1.5C.5E1G1A3A1G1.5E.5E1C1D1.5C.5D1E1C1.5a.5a1g1C3A1G1.5E.5E1C1D1.5C.5D1A1G1.5E.5E1G1A3c1G1.5E.5E1C1D1.5C.5D1E.5D.5C1.5a.5a1g1C3';
+const HZ = { g: 392, a: 440, C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99, A: 880, c: 1046.5 };
+// The bass note under each bar of four beats; a bar with three notes changes on beats one, three and four.
+const LOW = { C: 261.63, F: 174.61, G: 196, A: 220 };
+const BASS = ['C', 'G', 'C', 'F', 'C', 'G', 'AFG', 'C', 'C', 'G', 'C', 'F', 'C', 'G', 'AFG', 'C'];
 function musicBox() {
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
   let ctx; try { ctx = new AC(); } catch { return null; }
@@ -81,12 +86,30 @@ function musicBox() {
     v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g * k, t + .006); v.gain.exponentialRampToValueAtTime(.0001, t + len);
     o.connect(v).connect(out); o.start(t); o.stop(t + len);
   });
-  const beat = .3; let t = ctx.currentTime + 1.6;
-  for (let r = 0; r < 2; r++) {
-    BASS.forEach((b, i) => [0, 2, 4].forEach((k, j) => ping(b * [1, 1.5, 2][j], t + (i * 6 + k) * beat, .07, 1.6)));
-    for (const [, n, d] of TUNE.matchAll(/([A-Ga-g])(\d+)/g)) { ping(HZ[n], t, .22, 2.2); t += d * beat; }
+  // A shake of sleigh bells: a short burst of high, hissy sound.
+  const hiss = ctx.createBuffer(1, ctx.sampleRate * .12, ctx.sampleRate), h = hiss.getChannelData(0);
+  for (let i = 0; i < h.length; i++) h[i] = (Math.random() * 2 - 1) * (1 - i / h.length) ** 3;
+  const shake = (t, g) => {
+    const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), v = ctx.createGain();
+    n.buffer = hiss; f.type = 'highpass'; f.frequency.value = 6500; v.gain.value = g; n.connect(f).connect(v).connect(out); n.start(t);
+  };
+  const quick = .22, start = ctx.currentTime + .15; let t = start;
+  for (const [, n, d] of JINGLE.matchAll(/([A-G])([\d.]+)/g)) { ping(HZ[n], t, .22, 1.3); t += d * quick; }
+  JINGLE_BASS.forEach(([low, high], i) => {
+    const b = start + i * 4 * quick; ping(low, b, .1, .9); ping(high, b + 2 * quick, .07, .7);
+    for (let k = 0; k < 4; k++) shake(b + k * quick, k % 2 ? .09 : .16);
+  });
+  const beat = .55; t += 1;
+  for (let round = 0; round < 2; round++) {
+    // The tune starts one beat before the first full bar.
+    BASS.forEach((b, i) => {
+      const at = t + (1 + i * 4) * beat;
+      if (b.length > 1) return [[0, 0, 1], [0, 1, 1.5], [1, 2, 1], [2, 3, 1]].forEach(([n, k, m]) => ping(LOW[b[n]] * m, at + k * beat, .07, 1.6));
+      [1, 1.5, 2, 1.5].forEach((m, k) => ping(LOW[b] * m, at + k * beat, .07, 1.6));
+    });
+    for (const [, n, d] of TUNE.matchAll(/([A-Gacg])([\d.]+)/g)) { ping(HZ[n], t, .22, 2.4); t += d * beat; }
   }
-  return { mute(m) { out.gain.setTargetAtTime(m ? 0 : .5, ctx.currentTime, .05); }, stop() { out.gain.setTargetAtTime(0, ctx.currentTime, .4); setTimeout(() => ctx.close().catch(() => {}), 2000); } };
+  return { jingle: JINGLE_BASS.length * 4 * quick * 1000, mute(m) { out.gain.setTargetAtTime(m ? 0 : .5, ctx.currentTime, .05); }, stop() { out.gain.setTargetAtTime(0, ctx.currentTime, .4); setTimeout(() => ctx.close().catch(() => {}), 2000); } };
 }
 
 export const letterHTML = (l, esc) => `<h2>${esc(l.greeting)}</h2>${l.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}${l.closing ? `<p class="sign">${esc(l.closing)}</p>` : ''}${l.signature ? `<p class="sign">${esc(l.signature)}</p>` : ''}`;
@@ -112,7 +135,9 @@ export function playIntro(root, letter, esc, colours) {
       music = musicBox(); snd.hidden = !music;
       const quick = calm();
       root.classList.add('shake'); await wait(quick ? 0 : 950); if (!alive) return;
-      root.classList.replace('shake', 'open'); s.burst(); await wait(quick ? 0 : 2900); if (!alive) return;
+      root.classList.replace('shake', 'open'); s.burst();
+      // The letter waits for the end of Jingle Bells.
+      await wait(quick ? 0 : Math.max(2900, (music?.jingle || 0) - 800)); if (!alive) return;
       root.classList.add('rise');
       if (quick) return ready();
       await wait(1300);

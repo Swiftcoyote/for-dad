@@ -2,6 +2,10 @@
 
 The version says how finished the app is. The build number goes up by one with every update and never resets.
 
+## 0.1, build 17
+
+- The present opens to "Jingle Bells" with sleigh bells, then the letter comes up with "Auld Lang Syne" instead of "Silent Night." The tickets stay up about three seconds longer so the first song can finish.
+
 ## 0.1, build 16
 
 - Santa's scroll has new fine print, and rule 6 opens a schedule of the gifts that are left.
