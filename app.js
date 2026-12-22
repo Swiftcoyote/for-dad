@@ -126,17 +126,18 @@ function helpHTML() {
   const sneaky = L.monthOf(now()) >= config.sneakyFrom;
   const last = long(L.firstOf(config.sneakyFrom) - 864e5);
   return `<div class="sheetlike"><h2>How to use a ${one()}</h2><ol class="how">
-    <li><span><b>Pick a ${one()}</b>Scroll through them on the first page.</span></li>
-    <li><span><b>Tap "Use one"</b>You can add a note, like which month it's for.</span></li>
+    <li><span><b>Pick a ${one()}</b>Tap ${cap(many())} at the bottom and scroll through them.</span></li>
+    <li><span><b>Tap "Use one" or "Use&nbsp;it"</b>You can add a note, like which month it's for.</span></li>
     <li><span><b>Tap "Yes, use it"</b>I get an email right away.</span></li>
-    <li><span><b>That's it</b>I'll take care of the rest.</span></li></ol>
+    <li><span><b>That's it</b>I'll take care of the rest. If it's for a bill, show it to me or text me a picture.</span></li></ol>
     <button class="btn pine" data-do="tour">Show me around</button></div>
   <div class="sheetlike"><h2>Questions</h2>
-    <details><summary>Do I need the internet?</summary><p>No. You can look at your ${many()} and use them anywhere. If you're offline, the email waits and sends itself when your phone is back online.</p></details>
-    <details><summary>Do they run out of time?</summary><p>${sneaky ? `You can't lose them. Through the year, on the 1st of the month, the leftovers take turns using themselves until they're all gone. You can still use them yourself any time.` : `Each one says "Use by ${last}." What happens after that? You'll see. You won't be able to get out of this present that easily.`}</p></details>
-    <details><summary>What if I tapped one by mistake?</summary><p>Just tell me, and I'll add it back.</p></details>
-    <details><summary>Will I get more?</summary><p>Maybe. New ones show up here by themselves with a yellow New tag.</p></details>
-    <details><summary>I have a new phone</summary><p>Every email I get has a code in it. Ask me for the newest one and paste it here.</p><div class="stack"><textarea id="code" rows="3" aria-label="Code from the email" autocomplete="off"></textarea><button class="btn quiet" data-do="restore">Bring back my used ${many()}</button></div></details></div>
+    <details><summary>Do I need the internet?</summary><p>Only to cash one in. You can look at your ${many()} anywhere. If you use one while you're offline, the email waits and sends itself when your phone is back online.</p></details>
+    <details><summary>Do they run out of time?</summary><p>${sneaky ? `You can't lose them. Through the year, on the 1st of the month, the leftovers take turns using themselves until they're all gone. You can still use them yourself any time.` : `Each one says "Use by ${last}." Only Santa knows what happens after that. Find his hidden secrets and he might tell you.`}</p></details>
+    <details><summary>What if I tapped one by mistake?</summary><p>Nothing is used until you tap "Yes, use it." If you did that too, just tell me, and I'll add it back.</p></details>
+    <details><summary>Will I get more?</summary><p>Maybe. New ones show up on the ${cap(many())} page by themselves with a yellow New tag.</p></details>
+    <details><summary>How do I know you got it?</summary><p>Look on the Used page.</p><ul><li>It says <b>Sent</b> when an email is on its way</li><li>It says <b>Waiting to send</b> if your phone is offline</li></ul></details>
+    <details><summary>I have a new phone</summary><p>Ask me for the link and the newest code. Open the link first, then paste the code here.</p><div class="stack"><textarea id="code" rows="3" aria-label="Code from the email" autocomplete="off"></textarea><button class="btn quiet" data-do="restore">Bring back my used ${many()}</button></div></details></div>
   <div class="sheetlike stack"><h2>More</h2>
     <button class="btn quiet" data-do="big">${document.documentElement.classList.contains('bigger') ? 'Make the words smaller' : 'Make the words bigger'}</button>
     ${letter ? '<button class="btn quiet" data-do="letter">Read my letter</button><button class="btn quiet" data-do="intro">Open the present again</button>' : ''}</div>
@@ -231,7 +232,9 @@ function tour() {
     const el = $(steps[i][0]); if (!el) return next(1);
     if (steps[i][0] !== 'nav') scrollTo(0, scrollY + el.getBoundingClientRect().top - 130);
     const o = box.getBoundingClientRect(), r = el.getBoundingClientRect(), hole = box.querySelector('.hole'), say = box.querySelector('.say');
-    const h = Math.min(r.height, o.height * .5);
+    // Show less of a tall gift when the words are big, so the box always fits under it.
+    const room = steps[i][0] === 'nav' ? r.height : o.bottom - r.top - say.offsetHeight - 32;
+    const h = Math.min(r.height, o.height * .5, Math.max(60, room));
     Object.assign(hole.style, { left: `${r.left - 5}px`, top: `${r.top - o.top - 5}px`, width: `${r.width + 10}px`, height: `${h + 10}px` });
     const below = r.top - o.top + h + 20;
     if (below + say.offsetHeight < o.height - 10) Object.assign(say.style, { top: `${below}px`, bottom: 'auto' });
@@ -351,7 +354,8 @@ async function first(replay) {
 }
 
 async function start() {
-  if (store.get(BIG) && !PREVIEW) document.documentElement.classList.add('bigger');
+  // Big words are the default. Only a tap on "Make the words smaller" turns them off.
+  if (PREVIEW || store.get(BIG) !== false) document.documentElement.classList.add('bigger');
   if (PREVIEW) previewBar();
   else if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { type: 'module', updateViaCache: 'none' }).catch(() => {});
   state = { ...L.emptyState(), ...((!PREVIEW && store.get(KEY)) || {}) };
