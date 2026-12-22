@@ -2,6 +2,12 @@
 
 The version says how finished the app is. The build number goes up by one with every update and never resets.
 
+## 0.1, build 14
+
+- Words start out bigger. The button in Help says "Make the words smaller," and a phone that already chose a size keeps it.
+- Help is clearer: what to do with a bill, both button names, when the internet is needed, what to do with a new phone, and a new question, "How do I know you got it?"
+- The walkthrough's box always fits on the screen with bigger words.
+
 ## 0.1, build 13
 
 - Two new gifts: four months of free Netflix and four months of free Amazon Prime. In 2028, leftover ones go in February, May, October and December, and in March, July, November and December.
