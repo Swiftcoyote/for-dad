@@ -127,7 +127,7 @@ dialog[open]{animation:up .28s cubic-bezier(.2,.9,.3,1)}
 .glow{opacity:0;transition:opacity .5s}
 .open .glow{opacity:1}
 .fly{opacity:0;transform-box:fill-box;transform-origin:50% 100%;transform:translateY(90px) scale(.3)}
-.open .fly{opacity:1;transform:translate(var(--x),var(--y)) rotate(var(--r));transition:transform 1.3s cubic-bezier(.15,.85,.3,1.05) var(--d),opacity .2s var(--d)}
+.open .fly{opacity:1;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(var(--k));transition:transform 1.3s cubic-bezier(.15,.85,.3,1.05) var(--d),opacity .2s var(--d)}
 .rise .scene{transform:translateY(38%);opacity:.55}
 #intro .hello{position:absolute;left:20px;right:20px;top:calc(13% + var(--top));text-align:center;transition:opacity .4s}
 #intro .hello h1{font-size:clamp(2.5rem,13vw,4.2rem)}

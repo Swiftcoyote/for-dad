@@ -2,6 +2,10 @@
 
 The version says how finished the app is. The build number goes up by one with every update and never resets.
 
+## 0.1, build 9
+
+- The tickets that pop out of the present have no words now. There is one for each kind of gift, in its own colour, and adding a gift adds a ticket.
+
 ## 0.1, build 8
 
 - A hidden Easter egg: five taps on the chimney in the free rent picture. Santa has the fine print.
