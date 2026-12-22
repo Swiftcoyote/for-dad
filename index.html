@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dad's voucher book</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0d3b2e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="prebar" hidden></div>
+<div id="app" hidden>
+  <header><h1>Dad's voucher book</h1><p id="total"></p></header>
+  <main>
+    <section id="v-home"><div id="notes"></div><div id="types"></div><div id="tickets"></div></section>
+    <section id="v-used" hidden></section>
+    <section id="v-help" hidden></section>
+  </main>
+  <nav aria-label="Main">
+    <button data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z"/><path d="M14 7v10" stroke-dasharray="2 2"/></svg><span>Vouchers</span></button>
+    <button data-tab="used"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Used</button>
+    <button data-tab="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 16.8v.2"/></svg>Help</button>
+  </nav>
+</div>
+<div id="intro" hidden></div>
+<div id="gate" hidden></div>
+<dialog id="sheet"></dialog>
+<div id="tour" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>This app needs JavaScript turned on.</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>

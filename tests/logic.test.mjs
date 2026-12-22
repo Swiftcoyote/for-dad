@@ -1,0 +1,119 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as L from '../logic.js';
+const config = () => JSON.parse(readFileSync(new URL('../data/vouchers.json', import.meta.url)));
+const rent = c => c.vouchers[0];
+const D = (y, m, d) => new Date(y, m - 1, d, 12);
+
+test('the voucher file is valid', () => assert.deepEqual(L.problems(config()), []));
+
+test('nothing uses itself during 2027', () => {
+  const s = L.emptyState();
+  assert.equal(L.catchUp(s, config(), D(2027, 12, 31)).length, 0);
+});
+
+test('twelve untouched rents go one a month through 2028, then stop', () => {
+  const s = L.emptyState(), c = config();
+  c.vouchers = [{ ...rent(c), count: 12 }];
+  for (let m = 1; m <= 12; m++) {
+    assert.equal(L.catchUp(s, c, D(2028, m, 3)).length, 1);
+    assert.equal(L.catchUp(s, c, D(2028, m, 20)).length, 0);
+    assert.equal(L.leftOf(s, rent(c)), 12 - m);
+  }
+  assert.equal(L.catchUp(s, c, D(2029, 5, 1)).length, 0);
+});
+
+test('a phone left closed for months catches up', () => {
+  const s = L.emptyState(), c = config();
+  c.vouchers = [{ ...rent(c), count: 12 }];
+  L.redeem(s, rent(c), D(2027, 3, 1)); L.redeem(s, rent(c), D(2027, 4, 1));
+  assert.deepEqual(L.catchUp(s, c, D(2028, 3, 9)).map(e => L.monthOf(new Date(e.at))), ['2028-01', '2028-02', '2028-03']);
+  assert.equal(L.leftOf(s, rent(c)), 7);
+});
+
+test('Dad cannot use more than he has', () => {
+  const s = L.emptyState(), c = config(); rent(c).count = 1;
+  assert.ok(L.redeem(s, rent(c), D(2027, 1, 1)));
+  assert.equal(L.redeem(s, rent(c), D(2027, 1, 2)), null);
+});
+
+test('vouchers added in 2028 are not used for months before they existed', () => {
+  const s = L.emptyState(), c = config();
+  c.vouchers = [{ ...rent(c), id: 'new', count: 5, added: '2028-06-10' }];
+  assert.equal(L.catchUp(s, c, D(2028, 6, 20)).length, 0);
+  assert.equal(L.catchUp(s, c, D(2028, 7, 1)).length, 1);
+});
+
+test('topping up an empty voucher does not use up past months', () => {
+  const s = L.emptyState(), c = config();
+  c.vouchers = [{ ...rent(c), count: 1 }];
+  L.catchUp(s, c, D(2028, 6, 1));
+  rent(c).count = 4;
+  assert.equal(L.catchUp(s, c, D(2028, 6, 15)).length, 0);
+  assert.equal(L.catchUp(s, c, D(2028, 7, 2)).length, 1);
+});
+
+test('the forecast matches what really happens', () => {
+  const s = L.emptyState(), c = config();
+  const plan = L.schedule(s, c, D(2026, 12, 25)).map(r => r.month + r.item.id).sort();
+  const real = L.catchUp(s, c, D(2030, 1, 1)).map(e => L.monthOf(new Date(e.at)) + e.item).sort();
+  assert.deepEqual(plan, real);
+});
+
+test('a backup code restores used vouchers, accents and emoji included', () => {
+  const s = L.emptyState(), c = config();
+  L.redeem(s, rent(c), D(2027, 2, 1), 'février 🎄');
+  const r = L.fromBackup(L.backupCode(s));
+  assert.equal(L.leftOf(r, rent(c)), rent(c).count - 1);
+  assert.equal(r.events[0].note, 'février 🎄');
+  assert.equal(L.outbox(r).length, 0);
+  assert.throws(() => L.fromBackup('nonsense'));
+});
+
+test('emails: one per tap, one for a batch that used itself', () => {
+  const s = L.emptyState(), c = config();
+  L.redeem(s, rent(c), D(2027, 2, 1), 'March please'); L.redeem(s, c.vouchers[1], D(2027, 2, 2));
+  L.catchUp(s, c, D(2028, 1, 2));
+  const box = L.outbox(s);
+  assert.equal(box.length, 3); assert.equal(box[2].length, 2);
+  assert.match(L.emailFor(box[0], s, c).message, /March please/);
+});
+
+test('broken files are caught', () => {
+  assert.ok(L.problems(null).length);
+  const c = config(); c.vouchers[1].id = c.vouchers[0].id; c.vouchers[0].count = 1.5;
+  assert.equal(L.problems(c).length, 2);
+});
+
+const months = (s, c, id) => L.schedule(s, c, D(2027, 12, 31)).filter(r => r.item.id === id).map(r => r.month);
+test('2028 plan: rent every month, bills in their own months, sharing only December', () => {
+  const s = L.emptyState(), c = config();
+  assert.equal(months(s, c, 'free-rent').length, 12);
+  assert.equal(months(s, c, 'free-rent').at(-1), '2028-12');
+  const bell = months(s, c, 'half-bell-bill'), rogers = months(s, c, 'half-rogers-bill');
+  assert.deepEqual(bell, ['2028-03', '2028-06', '2028-09', '2028-12']);
+  assert.deepEqual(rogers, ['2028-01', '2028-04', '2028-08', '2028-12']);
+  assert.deepEqual(bell.filter(m => rogers.includes(m)), ['2028-12']);
+});
+test('bills he already used come off the front, so December always has one', () => {
+  const s = L.emptyState(), c = config(), bell = c.vouchers[1];
+  L.redeem(s, bell, D(2027, 5, 1)); L.redeem(s, bell, D(2027, 6, 1));
+  assert.deepEqual(months(s, c, 'half-bell-bill'), ['2028-09', '2028-12']);
+  L.redeem(s, bell, D(2027, 7, 1));
+  assert.deepEqual(months(s, c, 'half-bell-bill'), ['2028-12']);
+  L.catchUp(s, c, D(2028, 11, 30)); assert.equal(L.leftOf(s, bell), 1);
+  L.catchUp(s, c, D(2028, 12, 1)); assert.equal(L.leftOf(s, bell), 0);
+});
+test('spreading evenly always ends in December', () => {
+  assert.deepEqual(L.spread(4), [3, 6, 9, 12]); assert.deepEqual(L.spread(1), [12]); assert.deepEqual(L.spread(2), [6, 12]);
+});
+test('the letter opens only with the right key', async () => {
+  const { newKey, lock, unlock, keyFrom } = await import('../lock.js');
+  const k = newKey(), letter = { greeting: 'Hi', paragraphs: ['été 🎄'] }, shut = await lock(letter, k);
+  assert.deepEqual(await unlock(shut, k), letter);
+  assert.equal(await unlock(shut, newKey()), null);
+  assert.equal(await unlock(shut, ''), null);
+  assert.equal(keyFrom(`https://example.com/for-dad/#k=${k}`), k);
+});
+test('the letter in the file is locked', () => { const l = config().letter; assert.deepEqual(Object.keys(l), ['locked']); });

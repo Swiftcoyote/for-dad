@@ -1,0 +1,116 @@
+// The Christmas opening: a snowy night, a present, a music box and a letter.
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+const wire = [[0, 60], [50, 82], [100, 92], [150, 84], [200, 64], [250, 84], [300, 92], [350, 82], [400, 60]];
+const bulbs = ['#ff5a68', '#ffd257', '#53d19a', '#6cb6ff'];
+const stars = [[40, 170], [90, 130], [330, 140], [365, 220], [70, 330], [300, 330], [25, 260], [375, 370], [150, 150], [245, 125], [120, 385], [350, 440]];
+const tree = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-7 0H7v18H-7z" fill="#4a2a18"/><path d="M0-120C10-96 22-84 34-78 26-76 22-76 18-76 30-52 40-44 52-38 42-34 34-34 28-35 38-14 50-6 62 0H-62C-50-6-38-14-28-35-34-34-42-34-52-38-40-44-30-52-18-76-22-76-26-76-34-78-22-84-10-96 0-120z" fill="#0f4a39"/><path d="M0-120C10-96 22-84 34-78 26-76 22-76 18-76 30-52 40-44 52-38 42-34 34-34 28-35 38-14 50-6 62 0H8C20-40 14-80 0-120z" fill="#0a3529"/><path d="M0-120C10-96 22-84 34-78 20-72 14-84 2-80S-18-74-34-78C-22-84-10-96 0-120z" fill="#fff"/></g>`;
+const ticket = (c, t, x, y, r, d) => `<g class="fly" style="--x:${x}px;--y:${y}px;--r:${r}deg;--d:${d}s"><path d="M140 500h120v18a8 8 0 0 0 0 16v18H140v-18a8 8 0 0 0 0-16z" fill="#fff"/><path d="M148 508h76v36h-76z" fill="${c}"/><path d="M232 504v44" stroke="#9db0a6" stroke-width="2" stroke-dasharray="4 4"/><text x="186" y="533" text-anchor="middle" font-family="Alfa" font-size="18" fill="#fff">${t}</text></g>`;
+
+const scene = `<svg class="scene" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#0b1d42"/><stop offset="1" stop-color="#3f5da3"/></linearGradient><radialGradient id="gl"><stop stop-color="#fff3b8"/><stop offset=".35" stop-color="#ffd257" stop-opacity=".65"/><stop offset="1" stop-color="#ffd257" stop-opacity="0"/></radialGradient></defs>
+<path d="M-400-800h1200v1600H-400z" fill="url(#sky)"/>
+${stars.map(([x, y], i) => `<circle class="star" style="animation-delay:${i * .37 % 3}s" cx="${x}" cy="${y}" r="${1.4 + i % 3 * .7}" fill="#fff"/>`).join('')}
+<path d="M-400 560C-200 470-40 520 90 500s210-60 330-20 260 40 380 10v320H-400z" fill="#8fa8da"/>
+<g transform="translate(292 424)"><path d="M0 28h74v52H0z" fill="#6d1a22"/><path d="M42 28h32v52H42z" fill="#4e1017"/><path d="M-10 32L37-6l47 38z" fill="#fff"/><path d="M54-8h11v22L54 6z" fill="#4e1017"/><path d="M10 44h18v18H10zM48 44h16v18H48z" fill="#ffe38a"/><path d="M19 44v18M10 53h18M56 44v18M48 53h16" stroke="#6d1a22" stroke-width="2"/></g>
+${tree(40, 520, .75)}${tree(96, 540, .55)}${tree(262, 520, .5)}
+<path d="M-400 620C-200 520 20 560 180 580s300-60 620-10v240H-400z" fill="#d5e1fa"/>
+${tree(12, 640, 1.15)}${tree(394, 650, 1.25)}
+<path d="M-400 690C-150 630 60 640 200 640s300-20 600 40v130H-400z" fill="#fff"/>
+<circle class="glow" cx="200" cy="545" r="270" fill="url(#gl)"/>
+<ellipse cx="205" cy="644" rx="110" ry="12" fill="#b4c6ee"/>
+<g class="box">
+${ticket('#b81d2c', 'Rent', -92, -150, -20, .1)}${ticket('#14644c', 'Rogers', 92, -165, 18, .22)}${ticket('#1b3a78', 'Bell', 0, -245, -4, .34)}
+<path d="M112 552h176v92H112z" fill="#c3202f"/><path d="M200 552h88v92h-88z" fill="#a31725"/><path d="M184 552h32v92h-32z" fill="#ffd257"/><path d="M200 552h16v92h-16z" fill="#eeb42d"/>
+<g class="lid"><path d="M102 522h196v34H102z" fill="#e33b4a"/><path d="M200 522h98v34h-98z" fill="#c3202f"/><path d="M184 522h32v34h-32z" fill="#ffd257"/><path d="M200 520c-58-2-70-46-42-50s42 26 42 50c0-24 14-54 42-50s16 48-42 50z" fill="none" stroke="#ffd257" stroke-width="13"/><circle cx="200" cy="518" r="11" fill="#eeb42d"/></g>
+<g transform="rotate(-7 146 596)"><path d="M118 580h52l12 14-12 14h-52z" fill="#fff"/><circle cx="173" cy="594" r="3" fill="#a31725"/><text x="143" y="600" text-anchor="middle" font-family="Kalam" font-size="17" fill="#1c2a4d">Dad</text></g></g>
+<g class="lights"><path d="M-300 60 0 60${wire.slice(1).map(([x, y]) => `L${x} ${y}`).join('')}L700 60" fill="none" stroke="#071430" stroke-width="3"/>${wire.map(([x, y], i) => `<circle cx="${x}" cy="${y + 8}" r="7" fill="${bulbs[i % 4]}"/>`).join('')}</g></svg>`;
+
+function snow(canvas) {
+  const x = canvas.getContext('2d'); let run = true, flakes = [], sparks = [], w, h;
+  const size = () => {
+    const r = Math.min(devicePixelRatio || 1, 2); w = canvas.clientWidth; h = canvas.clientHeight;
+    canvas.width = w * r; canvas.height = h * r; x.setTransform(r, 0, 0, r, 0, 0);
+    flakes = Array.from({ length: Math.min(110, w * h / 4200) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 1 + Math.random() * 3, v: .4 + Math.random(), p: Math.random() * 6 }));
+  };
+  const draw = t => {
+    if (!run) return;
+    x.clearRect(0, 0, w, h); x.fillStyle = '#fff'; x.globalAlpha = .85; x.beginPath();
+    for (const f of flakes) {
+      f.y += f.v; f.x += Math.sin(t / 1400 + f.p) * .35;
+      if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }
+      x.moveTo(f.x + f.r, f.y); x.arc(f.x, f.y, f.r, 0, 7);
+    }
+    x.fill();
+    sparks = sparks.filter(s => s.l > 0);
+    for (const s of sparks) { s.x += s.vx; s.y += s.vy; s.vy += .13; s.vx *= .99; s.l -= .009; s.a += s.s; x.globalAlpha = Math.min(1, s.l * 2); x.fillStyle = s.c; x.save(); x.translate(s.x, s.y); x.rotate(s.a); x.fillRect(-4, -2.5, 8, 5); x.restore(); }
+    requestAnimationFrame(draw);
+  };
+  size(); addEventListener('resize', size); if (!calm()) requestAnimationFrame(draw);
+  return {
+    burst() { if (!calm()) for (let i = 0; i < 130; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 1.7, v = 5 + Math.random() * 10; sparks.push({ x: w / 2, y: h * .68, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1 + Math.random() * .5, a: 0, s: (Math.random() - .5) * .3, c: ['#ffd257', '#fff', '#ff5a68', '#53d19a'][i % 4] }); } },
+    stop() { run = false; removeEventListener('resize', size); }
+  };
+}
+
+// Silent Night (1818, public domain), played on a made-up music box. No sound file needed.
+const TUNE = 'G3A1G2E6G3A1G2E6d4d2B6c4c2G6A4A2c3B1A2G3A1G2E6A4A2c3B1A2G3A1G2E6d4d2f3d1B2c6e6c2G2E2G3F1D2C12';
+const HZ = { C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99, A: 880, B: 987.77, c: 1046.5, d: 1174.66, e: 1318.51, f: 1396.91 };
+const BASS = [261.63, 261.63, 261.63, 261.63, 196, 196, 261.63, 261.63, 174.61, 174.61, 261.63, 261.63, 174.61, 174.61, 261.63, 261.63, 196, 196, 261.63, 261.63, 261.63, 196, 261.63, 261.63];
+function musicBox() {
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+  let ctx; try { ctx = new AC(); } catch { return null; }
+  const out = ctx.createGain(); out.gain.value = .5; out.connect(ctx.destination);
+  const ping = (hz, t, g, len) => [[1, 1], [3, .18], [5.4, .06]].forEach(([m, k]) => {
+    const o = ctx.createOscillator(), v = ctx.createGain(); o.frequency.value = hz * m;
+    v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g * k, t + .006); v.gain.exponentialRampToValueAtTime(.0001, t + len);
+    o.connect(v).connect(out); o.start(t); o.stop(t + len);
+  });
+  const beat = .3; let t = ctx.currentTime + 1.6;
+  for (let r = 0; r < 2; r++) {
+    BASS.forEach((b, i) => [0, 2, 4].forEach((k, j) => ping(b * [1, 1.5, 2][j], t + (i * 6 + k) * beat, .07, 1.6)));
+    for (const [, n, d] of TUNE.matchAll(/([A-Ga-g])(\d+)/g)) { ping(HZ[n], t, .22, 2.2); t += d * beat; }
+  }
+  return { mute(m) { out.gain.setTargetAtTime(m ? 0 : .5, ctx.currentTime, .05); }, stop() { out.gain.setTargetAtTime(0, ctx.currentTime, .4); setTimeout(() => ctx.close().catch(() => {}), 2000); } };
+}
+
+export const letterHTML = (l, esc) => `<h2>${esc(l.greeting)}</h2>${l.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}${l.closing ? `<p class="sign">${esc(l.closing)}</p>` : ''}${l.signature ? `<p class="sign">${esc(l.signature)}</p>` : ''}`;
+
+let current = null;
+export function playIntro(root, letter, esc) {
+  current?.();
+  root.hidden = false; root.className = '';
+  root.innerHTML = `${scene}<canvas></canvas><div class="hello"><h1>For Dad</h1><p>There's something here for you.</p></div>
+    <button class="btn go">Open your present</button><div id="letter"><article>${letterHTML(letter, esc)}</article><button class="btn next">Show the whole letter</button></div><button class="snd" hidden>Sound off</button>`;
+  const s = snow(root.querySelector('canvas')), $ = q => root.querySelector(q), art = $('article'), next = $('.next'), snd = $('.snd');
+  let alive = true, music = null, muted = false, all = false;
+  return new Promise(done => {
+    const end = () => { if (!alive) return; alive = false; current = null; s.stop(); music?.stop(); root.hidden = true; root.innerHTML = ''; done(); };
+    current = end;
+    const words = [];
+    art.querySelectorAll('h2,p').forEach(p => { p.innerHTML = p.textContent.split(' ').map(w => `<span class="w">${esc(w)}</span>`).join(' '); words.push([...p.children]); });
+    const ready = () => { all = true; words.flat().forEach(w => w.classList.add('on')); next.textContent = "See what's inside"; };
+    snd.onclick = () => { muted = !muted; music?.mute(muted); snd.textContent = muted ? 'Sound on' : 'Sound off'; };
+    next.onclick = () => all ? end() : ready();
+    $('.go').onclick = async () => {
+      $('.go').disabled = true;
+      music = musicBox(); snd.hidden = !music;
+      const quick = calm();
+      root.classList.add('shake'); await wait(quick ? 0 : 950); if (!alive) return;
+      root.classList.replace('shake', 'open'); s.burst(); await wait(quick ? 0 : 2900); if (!alive) return;
+      root.classList.add('rise');
+      if (quick) return ready();
+      await wait(1300);
+      const box = $('#letter');
+      for (const p of words) {
+        for (const w of p) { if (!alive || all) return; w.classList.add('on'); 
+          const low = w.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom + 90;
+          if (low > 0) box.scrollBy({ top: low + 60, behavior: 'smooth' });
+          await wait(150); }
+        await wait(750);
+      }
+      if (alive && !all) ready();
+    };
+  });
+}

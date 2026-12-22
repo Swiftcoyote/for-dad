@@ -1,0 +1,33 @@
+# For Dad
+
+A Christmas present that lives on Dad's phone. He cashes in a voucher, you get an email.
+
+## Put it live
+
+1. **Email key.** Get a free key at https://web3forms.com with your own email address. It goes in `emailKey` in `data/vouchers.json`. The key is meant to be public; your address is not in this repository.
+2. **Turn on the website.** Settings > Pages > Deploy from a branch > `main` and `/ (root)` > Save. On GitHub's free plan the repository has to be public first (Settings > General > Change visibility).
+3. The app is at `https://YOUR-NAME.github.io/for-dad/`. Your page is the same address with `giver.html` on the end.
+4. On your page, tap **Send me a test email** and check that it arrives.
+5. On Dad's phone, open the **private link** once and follow the steps to add the app to the Home Screen. **Stop there.** The present stays wrapped until he opens it from the Home Screen.
+
+## The locked letter
+
+The letter in `data/vouchers.json` is scrambled. The private link is the app's address with `#k=` and a key on the end, and it only has to be opened once on each phone. Keep the link out of this repository. To change the letter, open the workshop on a phone that has used the private link. Everything else here is public.
+
+## Change vouchers
+
+Use `giver.html`, or edit `data/vouchers.json` directly. `count` is the total you have ever given, so add to it to give more. Never change a voucher's `id`, because that is how his phone remembers what he used.
+
+## How the sneaky part works
+
+From the month in `sneakyFrom`, leftover vouchers use themselves on the 1st. A voucher with no `autoMonths` goes one a month until they are gone. One with `autoMonths`, such as `[3, 6, 9, 12]`, goes one in each of those months. If he has already used some, the early months are skipped, so there is always one for the last month. His phone does the counting, so the app shows it, and emails you, the next time he opens it. It catches up on any months it missed. The calendar button on your page gives you the same dates without waiting for him.
+
+To see it early, open the app with `?preview` on the end. Nothing is saved or emailed there.
+
+## Versions
+
+The version and build number live in `version.js` and show at the bottom of Help. Raise `BUILD` by one with every update to the app, and add a line to `CHANGELOG.md`. Changing only the voucher list needs no new build.
+
+## Test
+
+`npm test` checks the rules. The app is made for Android phones with Chrome. There is nothing to install or build.

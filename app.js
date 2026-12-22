@@ -1,0 +1,342 @@
+import * as L from './logic.js';
+import { picture } from './pictures.js';
+import { playIntro, letterHTML } from './intro.js';
+import { exchange, forget } from './mail.js';
+import { KEY_STORE, keyFrom, unlock } from './lock.js';
+import { VERSION, BUILD } from './version.js';
+
+const $ = q => document.querySelector(q);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const params = new URLSearchParams(location.search);
+// Preview mode: nothing is saved, nothing is emailed, and the date can be changed.
+const PREVIEW = !!window.PREVIEW || params.has('preview');
+const KEY = 'for-dad', CONF = 'for-dad-list', BIG = 'for-dad-big';
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }
+};
+let previewDate = PREVIEW ? new Date(2026, 11, 25, 10) : null;
+const now = () => previewDate ? new Date(previewDate) : new Date();
+let config, letter = null, state, tab = 'home', type = '', fresh = new Set(), busy = false;
+// What to call them, set in data/vouchers.json, so the word can change without touching the code.
+const one = () => esc(config.words.one), many = () => esc(config.words.many);
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const count = n => `${n} ${n === 1 ? one() : many()}`;
+
+const save = () => PREVIEW || store.set(KEY, state);
+const long = t => new Date(t).toLocaleDateString('en-CA', { day: 'numeric', month: 'long', year: 'numeric' });
+const monthName = t => new Date(t).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' });
+const colour = c => L.COLOURS.includes(c.colour) ? c.colour : 'berry';
+
+const savedKey = () => { try { return localStorage.getItem(KEY_STORE) || ''; } catch { return ''; } };
+const keepKey = k => { try { localStorage.setItem(KEY_STORE, k); } catch { /* asked again next time */ } };
+
+async function loadConfig() {
+  if (window.CONFIG) return window.CONFIG;
+  if (params.get('preview') === 'draft') { try { const d = JSON.parse(localStorage.getItem('for-dad-draft')); if (d) return d; } catch { /* use the saved list */ } }
+  try {
+    const r = await fetch('data/vouchers.json', { cache: 'no-cache' });
+    const c = await r.json();
+    if (r.ok && !L.problems(c).length) { if (!PREVIEW) store.set(CONF, c); return c; }
+  } catch { /* offline, or a typo in the file: keep the last good list */ }
+  return config || store.get(CONF);
+}
+
+/* ---------- sending ---------- */
+async function flush() {
+  if (PREVIEW || busy || !config?.emailKey) return;
+  busy = true;
+  let told = 0;
+  try {
+    // Each waiting tap is one email. Vouchers that used themselves share one.
+    const newAuto = Math.random().toString(36).slice(2, 10), groups = new Map();
+    for (const e of state.events.filter(e => !e.sent)) {
+      e.mail ||= e.kind === 'dad' ? e.id : newAuto;
+      groups.set(e.mail, [...(groups.get(e.mail) || []), e]);
+    }
+    if (!groups.size) return;
+    save();
+    const mails = [...groups].map(([id, ev]) => ({ id, body: { access_key: config.emailKey, from_name: 'For Dad app', ...L.emailFor(ev, state, config, `Version ${VERSION}, build ${BUILD}`) } }));
+    const sent = await exchange(mails);
+    for (const id of sent) for (const e of groups.get(id) || []) { e.sent = true; if (e.kind === 'dad') told++; }
+    if (sent.length && save()) await forget(sent);
+    // Android sends the rest when the signal is back, even with the app closed.
+    if (sent.length < groups.size) (await navigator.serviceWorker?.ready)?.sync?.register('mail').catch(() => {});
+  } catch { /* still queued, and tried again next time */ } finally { busy = false; }
+  if (told) { toast('Sent. I know about it now.'); const s = $('#sent'); if (s) s.textContent = 'Sent. I know about it now.'; }
+  render();
+  if (state.events.some(e => !e.sent && !e.mail)) flush();
+}
+
+let toastT;
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 3500); }
+
+async function sendAsText(e) {
+  const text = `I just used a ${config.words.one}: ${e.title}.${e.note ? ` ${e.note}` : ''}`;
+  if (navigator.share) { try { await navigator.share({ text }); } catch { /* closed */ } }
+  else location.href = `sms:?&body=${encodeURIComponent(text)}`;
+}
+
+/* ---------- screens ---------- */
+function useBy(c) {
+  const start = L.autoStart(config, c), last = new Date(L.firstOf(start) - 864e5);
+  if (L.monthOf(now()) < start) return `Use by ${long(last)}`;
+  return `The next one uses itself on ${long(L.firstOf(L.schedule(state, config, now()).find(r => r.item === c).month))}`;
+}
+
+function notes() {
+  const out = [], waiting = state.events.filter(e => !e.sent && e.kind === 'dad').length, left = L.totalLeft(state, config), days = L.daysToSneaky(config, now());
+  if (waiting && !PREVIEW) out.push(`<b>${count(waiting)} waiting to be sent</b>${navigator.onLine ? "I'll hear about it soon. It keeps trying by itself." : "You're offline. It will send itself when your phone is back online."}`);
+  if (fresh.size) out.push(`<b>You have new ${many()}</b>Look for the yellow New tag below.`);
+  if (left && days > 0 && days <= 92) out.push(`<b>${count(left)} left to use</b>${days === 1 ? 'Today is the last day' : `You have ${days} days`} before something sneaky happens.`);
+  return out.map(n => `<div class="note">${n}</div>`).join('');
+}
+
+function ticketHTML(c) {
+  const left = L.leftOf(state, c);
+  return `<article class="ticket ${colour(c)}${left ? '' : ' done'}" data-id="${esc(c.id)}">
+    <div class="top"><div class="panel">${picture(c.picture)}${fresh.has(c.id) ? '<span class="new">New</span>' : ''}</div>
+    <div class="words"><h2>${esc(c.title)}</h2><p>${esc(c.description)}</p></div></div>
+    <div class="stub"><div class="left"><b>${left}</b><span>${left ? 'left to use' : 'left. All used up!'}${left ? `<small>${useBy(c)}</small>` : ''}</span></div>
+    <div class="pips" aria-hidden="true">${Array.from({ length: c.count }, (_, i) => `<i${i < left ? '' : ' class="gone"'}></i>`).join('')}</div>
+    ${left ? `<button class="btn" data-use="${esc(c.id)}">Use one</button>` : ''}</div></article>`;
+}
+
+function usedHTML() {
+  const ev = [...state.events].sort((a, b) => b.at - a.at);
+  if (!ev.length) return `<p class="empty">Nothing used yet. Go on, pick one. That's what they're for.</p>`;
+  return `<div class="sheetlike"><h2>${cap(many())} you've used</h2><ul class="log">${ev.map(e => `<li><b>${esc(e.title)}</b><span>${e.kind === 'auto' ? `Used itself for ${monthName(e.at)}` : long(e.at)}</span>${e.note ? `<span>Your note: ${esc(e.note)}</span>` : ''}${e.kind === 'dad' && !PREVIEW ? (e.sent ? '<span class="ok">Sent</span>' : `<span class="wait">Waiting to send</span><button class="link" data-text="${esc(e.id)}">Send it as a text message instead</button>`) : ''}</li>`).join('')}</ul></div>`;
+}
+
+function helpHTML() {
+  const sneaky = L.monthOf(now()) >= config.sneakyFrom;
+  const last = long(L.firstOf(config.sneakyFrom) - 864e5);
+  return `<div class="sheetlike"><h2>How to use a ${one()}</h2><ol class="how">
+    <li><span><b>Pick a ${one()}</b>Scroll through them on the first page.</span></li>
+    <li><span><b>Tap "Use one"</b>You can add a note, like which month it's for.</span></li>
+    <li><span><b>Tap "Yes, use it"</b>I get an email right away.</span></li>
+    <li><span><b>That's it</b>I'll take care of the rest.</span></li></ol>
+    <button class="btn pine" data-do="tour">Show me around</button></div>
+  <div class="sheetlike"><h2>Questions</h2>
+    <details><summary>Do I need the internet?</summary><p>No. You can look at your ${many()} and use them anywhere. If you're offline, the email waits and sends itself when your phone is back online.</p></details>
+    <details><summary>Do they run out of time?</summary><p>${sneaky ? `You can't lose them. Through the year, on the 1st of the month, the leftovers take turns using themselves until they're all gone. You can still use them yourself any time.` : `Each one says "Use by ${last}". What happens after that? You'll see. You won't be able to get out of this present that easily.`}</p></details>
+    <details><summary>What if I tapped one by mistake?</summary><p>Just tell me and I'll add it back.</p></details>
+    <details><summary>Will I get more?</summary><p>Maybe. New ones show up here by themselves with a yellow New tag.</p></details>
+    <details><summary>I have a new phone</summary><p>Every email I get has a code in it. Ask me for the newest one and paste it here.</p><div class="stack"><textarea id="code" rows="3" aria-label="Code from the email" autocomplete="off"></textarea><button class="btn quiet" data-do="restore">Bring back my used ${many()}</button></div></details></div>
+  <div class="sheetlike stack"><h2>More</h2>
+    <button class="btn quiet" data-do="big">${document.documentElement.classList.contains('bigger') ? 'Make the words smaller' : 'Make the words bigger'}</button>
+    ${letter ? '<button class="btn quiet" data-do="letter">Read my letter</button><button class="btn quiet" data-do="intro">Open the present again</button>' : ''}</div>
+  <p class="ver">Version ${VERSION}, build ${BUILD}</p>`;
+}
+
+function render() {
+  if (!state || !config) return;
+  const left = L.totalLeft(state, config);
+  $('header h1').textContent = `Dad's ${config.words.one} book`;
+  $('nav [data-tab=home] span').textContent = cap(config.words.many);
+  $('#total').textContent = left ? `${count(left)} left to use` : 'All used up. Well done!';
+  $('#notes').innerHTML = notes();
+  const types = [...new Set(config.vouchers.map(c => c.type).filter(Boolean))];
+  if (!types.includes(type)) type = '';
+  $('#types').innerHTML = types.length > 1 ? ['', ...types].map(t => `<button data-type="${esc(t)}" aria-pressed="${t === type}">${esc(t || 'All')}</button>`).join('') : '';
+  $('#tickets').innerHTML = config.vouchers.filter(c => !type || c.type === type).sort((a, b) => !L.leftOf(state, a) - !L.leftOf(state, b)).map(ticketHTML).join('') || '<p class="empty">Nothing here yet.</p>';
+  $('#v-used').innerHTML = usedHTML();
+  // Leave Help alone while it is open, so a half-pasted code isn't wiped.
+  if (tab !== 'help' || !$('#v-help').innerHTML) $('#v-help').innerHTML = helpHTML();
+  for (const v of ['home', 'used', 'help']) $(`#v-${v}`).hidden = v !== tab;
+  document.querySelectorAll('nav button').forEach(b => b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+}
+function go(t) { tab = t; $('#v-help').innerHTML = ''; render(); scrollTo(0, 0); }
+
+/* ---------- using a voucher ---------- */
+const sheet = $('#sheet');
+function open(html, cls = '') { sheet.className = cls; sheet.innerHTML = html; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
+
+function askToUse(id) {
+  const c = config.vouchers.find(x => x.id === id); if (!c) return;
+  open(`<div class="in"><h2 tabindex="-1" autofocus>Use "${esc(c.title)}"?</h2><p>You have ${L.leftOf(state, c)} left. I'll get an email that you've used one.</p>
+    <div class="stack"><label for="note">Add a note <small>(only if you want to)</small></label><textarea id="note" rows="2" maxlength="300" placeholder="For example: for March"></textarea>
+    <button class="btn" id="yes">Yes, use it</button><button class="btn quiet" data-close>Not yet</button></div></div>`, colour(c));
+  $('#yes').onclick = () => {
+    refresh();
+    const e = L.redeem(state, c, now(), $('#note').value);
+    if (!e) { sheet.close(); return render(); }
+    const kept = save();
+    const how = PREVIEW ? 'This is a preview, so no email was sent.' : !kept ? "This phone couldn't save it, so please tell me yourself." : navigator.onLine ? 'Sending me an email now…' : "You're offline, so it will send itself when your phone is back online.";
+    open(`<div class="stampbox"><div class="panel">${picture(c.picture)}</div><div class="stamp">USED</div></div>
+      <div class="in"><h2>Done. Enjoy it, Dad.</h2><p>${esc(c.title)}. You have ${L.leftOf(state, c)} left.</p><p id="sent" role="status"><b>${how}</b></p>
+      <div class="stack">${PREVIEW ? '' : '<button class="btn quiet text">Send me a text too</button>'}<button class="btn" data-close>Back to my ${many()}</button></div></div>`, colour(c));
+    const t = sheet.querySelector('.text'); if (t) t.onclick = () => sendAsText(e);
+    render(); flush();
+  };
+}
+
+function reveal() {
+  const autos = state.events.filter(e => e.kind === 'auto'), news = autos.slice(state.autoSeen);
+  if (!news.length || sheet.open) return;
+  const first = !state.autoSeen, left = L.totalLeft(state, config), counts = {};
+  news.forEach(e => { counts[e.title] = (counts[e.title] || 0) + 1; });
+  open(`<div class="stampbox"><div class="panel">${picture('gift')}</div><div class="stamp">SNEAKY!</div></div><div class="in">
+    <h2>${first ? "You didn't think I'd let you skip these, did you?" : `More ${many()} used themselves`}</h2>
+    <p>${first ? `Your ${many()} never run out. When you leave them, they use themselves.` : 'Whether you like it or not.'} This time:</p>
+    <ul class="log">${Object.entries(counts).map(([t, n]) => `<li><b>${esc(t)}</b><span>${n === 1 ? 'Used once for you' : `Used ${n} times for you`}</span></li>`).join('')}</ul>
+    <p>${left ? `You still have ${left} left. The next goes on ${long(L.firstOf(L.schedule(state, config, now())[0].month))}, unless you get there first.` : "That's every last one. I love you, Dad."}</p>
+    <button class="btn" data-close>${first ? 'You got me' : 'Okay'}</button></div>`, 'berry');
+  state.autoSeen = autos.length; save();
+}
+
+/* ---------- walkthrough ---------- */
+const steps = [
+  ['.ticket', 'These are yours', 'Each one is a thank-you from me.'],
+  ['.ticket .left', 'How many you have', 'The big number is how many are left. It goes down by one each time you use one.'],
+  ['.ticket .btn', 'Use one any time', 'Tap this button, then tap "Yes, use it". I get an email, and I do the rest.'],
+  ['nav', 'Find your way', 'Used shows what you\'ve cashed in. Help explains it all again, and has my letter.']
+];
+function tour() {
+  type = '';
+  go('home');
+  const box = $('#tour'); let i = 0;
+  const finish = () => { box.hidden = true; box.innerHTML = ''; removeEventListener('resize', place); document.body.style.overflow = ''; state.toured = true; save(); scrollTo(0, 0); reveal(); };
+  const place = () => {
+    const el = $(steps[i][0]); if (!el) return next(1);
+    if (steps[i][0] !== 'nav') scrollTo(0, scrollY + el.getBoundingClientRect().top - 130);
+    const o = box.getBoundingClientRect(), r = el.getBoundingClientRect(), hole = box.querySelector('.hole'), say = box.querySelector('.say');
+    const h = Math.min(r.height, o.height * .5);
+    Object.assign(hole.style, { left: `${r.left - 5}px`, top: `${r.top - o.top - 5}px`, width: `${r.width + 10}px`, height: `${h + 10}px` });
+    const below = r.top - o.top + h + 20;
+    if (below + say.offsetHeight < o.height - 10) Object.assign(say.style, { top: `${below}px`, bottom: 'auto' });
+    else Object.assign(say.style, { top: 'auto', bottom: `${Math.max(12, o.bottom - r.top + 18)}px` });
+  };
+  const next = d => { i += d; if (i >= steps.length) return finish(); draw(); };
+  const draw = () => {
+    box.querySelector('.say').innerHTML = `<h2>${steps[i][1]}</h2><p>${steps[i][2]}</p><div class="row"><button class="btn quiet" data-t="skip">Skip</button><button class="btn" data-t="next">${i === steps.length - 1 ? 'Got it' : 'Next'}</button></div>`;
+    box.querySelector('[data-t=skip]').onclick = finish; box.querySelector('[data-t=next]').onclick = () => next(1);
+    place(); box.querySelector('[data-t=next]').focus({ preventScroll: true });
+  };
+  box.innerHTML = '<div class="hole"></div><div class="say" role="dialog" aria-label="Walkthrough"></div>';
+  box.hidden = false; document.body.style.overflow = 'hidden';
+  addEventListener('resize', place); draw();
+}
+
+/* ---------- clicks ---------- */
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.tab) go(d.tab);
+  else if ('type' in d) { type = d.type; render(); }
+  else if (d.use) askToUse(d.use);
+  else if ('close' in d) { sheet.close(); render(); }
+  else if (d.text) sendAsText(state.events.find(e => e.id === d.text));
+  else if (d.do === 'tour') tour();
+  else if (d.do === 'big') { document.documentElement.classList.toggle('bigger'); if (!PREVIEW) store.set(BIG, document.documentElement.classList.contains('bigger')); $('#v-help').innerHTML = ''; render(); }
+  else if (d.do === 'letter') open(`<div class="in"><div class="paper" style="padding:0 0 .5rem">${letterHTML(letter, esc)}</div><button class="btn" data-close>Close</button></div>`);
+  else if (d.do === 'intro') { await playIntro($('#intro'), letter, esc); scrollTo(0, 0); }
+  else if (d.do === 'restore') {
+    try { const s = L.fromBackup($('#code').value); s.known = state.known; state = s; save(); go('home'); refresh(); toast(`Your used ${config.words.many} are back.`); }
+    catch { toast("That code didn't work. Copy all of it and try again."); }
+  }
+});
+sheet.addEventListener('close', render);
+
+/* ---------- starting up ---------- */
+function refresh() { if (L.catchUp(state, config, now()).length) save(); }
+function noticeNew() {
+  const seen = state.known;
+  if (seen) config.vouchers.forEach(c => { if (!(c.id in seen) || c.count > seen[c.id]) fresh.add(c.id); });
+  state.known = Object.fromEntries(config.vouchers.map(c => [c.id, c.count])); save();
+}
+async function wake() {
+  if (!state?.opened) return;
+  if (!store.get(KEY)) return location.reload(); // started over from the workshop
+  config = await loadConfig();
+  letter = await unlock(config.letter, savedKey());
+  refresh(); noticeNew(); render();
+  if (state.toured) reveal();
+  flush();
+}
+
+const standalone = () => matchMedia('(display-mode: standalone)').matches;
+let installer = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; const b = $('#install'); if (b) b.hidden = false; });
+
+// In a browser tab, ask for the Home Screen first, so the present stays wrapped until it opens as an app.
+function gate() {
+  return new Promise(go => {
+    const g = $('#gate');
+    const how = ['Open this page in Chrome|If it opened inside another app, switch to Chrome first.', 'Tap the three dots|They\'re at the top right.', 'Tap "Add to Home screen"|It may say "Install app". Then tap Install.', 'Open it from the new picture|Close this page and tap For Dad on the Home screen.'];
+    g.innerHTML = `<div>${picture('gift')}<h1>There's a present for Dad in here</h1><p>Put it on the phone first, then open it from there. The letter is unlocked and ready.</p>
+      <ol class="how">${how.map(h => { const [a, b] = h.split('|'); return `<li><span><b>${a}</b>${b}</span></li>`; }).join('')}</ol>
+      <button class="btn" id="install" ${installer ? '' : 'hidden'}>Add it to this phone</button>
+      <button class="link" id="stay">Open it here in the browser instead</button></div>`;
+    g.hidden = false;
+    $('#install').onclick = async () => { await installer?.prompt(); installer = null; $('#install').hidden = true; };
+    $('#stay').onclick = () => { g.hidden = true; g.innerHTML = ''; go(); };
+  });
+}
+
+// The present can't be opened without the letter, so ask for the private link.
+function askForLink() {
+  return new Promise(go => {
+    const g = $('#gate');
+    g.innerHTML = `<div>${picture('gift')}<h1>This present is locked</h1><p>Open it with the private link, or paste the link here.</p>
+      <div class="stack"><textarea id="link" rows="3" aria-label="Private link" autocomplete="off"></textarea><button class="btn" id="unlock">Unlock</button></div></div>`;
+    g.hidden = false;
+    $('#unlock').onclick = async () => {
+      const k = keyFrom($('#link').value); letter = k ? await unlock(config.letter, k) : null;
+      if (!letter) return toast("That link didn't work. Copy all of it and try again.");
+      keepKey(k); g.hidden = true; g.innerHTML = ''; go();
+    };
+  });
+}
+
+function previewBar() {
+  const p = $('#prebar'), days = [['Christmas 2026', 2026, 12, 25], ['Late 2027', 2027, 11, 20], ['January 2028', 2028, 1, 3], ['May 2028', 2028, 5, 3]];
+  p.hidden = false; document.documentElement.classList.add('pre');
+  p.innerHTML = `<span>Preview. Pretend it's</span>${days.map((d, i) => `<button data-day="${i}" aria-pressed="${!i}">${d[0]}</button>`).join('')}<button data-again>Replay the opening</button>`;
+  document.documentElement.style.setProperty('--bar', `${p.offsetHeight}px`);
+  p.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if ('again' in b.dataset) { if (sheet.open) sheet.close(); return first(true); }
+    if (!state.opened) return toast('Open the present first.');
+    p.querySelectorAll('[data-day]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    const [, y, m, d] = days[b.dataset.day]; previewDate = new Date(y, m - 1, d, 10);
+    // Start the sneaky part over, so the dates can be tried in any order.
+    state.events = state.events.filter(x => x.kind === 'dad' && x.at <= previewDate); state.cursor = ''; state.autoSeen = 0;
+    if (sheet.open) sheet.close();
+    refresh(); go('home'); reveal();
+  };
+}
+
+async function first(replay) {
+  await playIntro($('#intro'), letter, esc);
+  $('#app').hidden = false; state.opened = true; save();
+  if (!replay) refresh();
+  noticeNew(); render(); tour();
+}
+
+async function start() {
+  if (store.get(BIG) && !PREVIEW) document.documentElement.classList.add('bigger');
+  if (PREVIEW) previewBar();
+  else if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { type: 'module', updateViaCache: 'none' }).catch(() => {});
+  state = { ...L.emptyState(), ...((!PREVIEW && store.get(KEY)) || {}) };
+  config = await loadConfig();
+  if (!config) {
+    $('#gate').hidden = false;
+    $('#gate').innerHTML = '<div><h1>Almost there</h1><p>This needs the internet the very first time. Connect, then try again.</p><button class="btn" onclick="location.reload()">Try again</button></div>';
+    return;
+  }
+  const linkKey = keyFrom(location.hash);
+  if (linkKey) { if (await unlock(config.letter, linkKey)) keepKey(linkKey); history.replaceState(null, '', location.pathname + location.search); }
+  letter = await unlock(config.letter, savedKey());
+  if (!letter && !state.opened) await askForLink();
+  if (!PREVIEW && !standalone() && !state.opened) await gate();
+  if (!PREVIEW) navigator.storage?.persist?.().catch(() => {});
+  if (!state.opened) return first();
+  $('#app').hidden = false; refresh(); noticeNew(); render();
+  if (state.toured) reveal(); else tour();
+  flush();
+}
+addEventListener('online', () => { render(); flush(); });
+addEventListener('offline', render);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !PREVIEW) wake(); });
+start();

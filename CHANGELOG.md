@@ -1,0 +1,12 @@
+# Versions
+
+The version says how finished the app is. The build number goes up by one with every update and never resets.
+
+## 0.1, build 2
+
+- The letter is locked. Only the private link opens it.
+- "Start over on this phone" in the workshop, for testing.
+
+## 0.1, build 1
+
+- First version: Christmas opening, letter, walkthrough, vouchers, help, emails, offline use, monthly automatic use, and the workshop page.
