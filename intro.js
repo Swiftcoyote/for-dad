@@ -5,7 +5,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const wire = [[0, 60], [50, 82], [100, 92], [150, 84], [200, 64], [250, 84], [300, 92], [350, 82], [400, 60]];
 const bulbs = ['#ff5a68', '#ffd257', '#53d19a', '#6cb6ff'];
 const stars = [[40, 170], [90, 130], [330, 140], [365, 220], [70, 330], [300, 330], [25, 260], [375, 370], [150, 150], [245, 125], [120, 385], [350, 440]];
-const tree = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-7 0H7v18H-7z" fill="#4a2a18"/><path d="M0-120C10-96 22-84 34-78 26-76 22-76 18-76 30-52 40-44 52-38 42-34 34-34 28-35 38-14 50-6 62 0H-62C-50-6-38-14-28-35-34-34-42-34-52-38-40-44-30-52-18-76-22-76-26-76-34-78-22-84-10-96 0-120z" fill="#0f4a39"/><path d="M0-120C10-96 22-84 34-78 26-76 22-76 18-76 30-52 40-44 52-38 42-34 34-34 28-35 38-14 50-6 62 0H8C20-40 14-80 0-120z" fill="#0a3529"/><path d="M0-120C10-96 22-84 34-78 20-72 14-84 2-80S-18-74-34-78C-22-84-10-96 0-120z" fill="#fff"/></g>`;
+export const tree = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-7 0H7v18H-7z" fill="#4a2a18"/><path d="M0-120C10-96 22-84 34-78 26-76 22-76 18-76 30-52 40-44 52-38 42-34 34-34 28-35 38-14 50-6 62 0H-62C-50-6-38-14-28-35-34-34-42-34-52-38-40-44-30-52-18-76-22-76-26-76-34-78-22-84-10-96 0-120z" fill="#0f4a39"/><path d="M0-120C10-96 22-84 34-78 26-76 22-76 18-76 30-52 40-44 52-38 42-34 34-34 28-35 38-14 50-6 62 0H8C20-40 14-80 0-120z" fill="#0a3529"/><path d="M0-120C10-96 22-84 34-78 20-72 14-84 2-80S-18-74-34-78C-22-84-10-96 0-120z" fill="#fff"/></g>`;
 const ticket = (c, t, x, y, r, d) => `<g class="fly" style="--x:${x}px;--y:${y}px;--r:${r}deg;--d:${d}s"><path d="M140 500h120v18a8 8 0 0 0 0 16v18H140v-18a8 8 0 0 0 0-16z" fill="#fff"/><path d="M148 508h76v36h-76z" fill="${c}"/><path d="M232 504v44" stroke="#9db0a6" stroke-width="2" stroke-dasharray="4 4"/><text x="186" y="533" text-anchor="middle" font-family="Alfa" font-size="18" fill="#fff">${t}</text></g>`;
 
 const scene = `<svg class="scene" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -27,7 +27,7 @@ ${ticket('#b81d2c', 'Rent', -92, -150, -20, .1)}${ticket('#14644c', 'Rogers', 92
 <g transform="rotate(-7 146 596)"><path d="M118 580h52l12 14-12 14h-52z" fill="#fff"/><circle cx="173" cy="594" r="3" fill="#a31725"/><text x="143" y="600" text-anchor="middle" font-family="Kalam" font-size="17" fill="#1c2a4d">Dad</text></g></g>
 <g class="lights"><path d="M-300 60 0 60${wire.slice(1).map(([x, y]) => `L${x} ${y}`).join('')}L700 60" fill="none" stroke="#071430" stroke-width="3"/>${wire.map(([x, y], i) => `<circle cx="${x}" cy="${y + 8}" r="7" fill="${bulbs[i % 4]}"/>`).join('')}</g></svg>`;
 
-function snow(canvas) {
+export function snow(canvas) {
   const x = canvas.getContext('2d'); let run = true, flakes = [], sparks = [], w, h;
   const size = () => {
     const r = Math.min(devicePixelRatio || 1, 2); w = canvas.clientWidth; h = canvas.clientHeight;
