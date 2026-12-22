@@ -1,7 +1,7 @@
 // The rules of the gift book. No screen code in here, so it can be tested on its own.
 
-export const COLOURS = ['berry', 'pine', 'night', 'plum'];
-export const PICTURES = ['house', 'phone', 'tv', 'bell', 'bulb', 'car', 'fork', 'umbrella', 'gift'];
+export const COLOURS = ['berry', 'pine', 'night', 'plum', 'rust', 'teal'];
+export const PICTURES = ['house', 'phone', 'tv', 'bell', 'bulb', 'car', 'fork', 'umbrella', 'popcorn', 'parcel', 'gift'];
 
 export const monthOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 export const addMonths = (ym, n) => {
@@ -14,7 +14,7 @@ export const emptyState = () => ({ v: 1, opened: false, toured: false, events: [
 
 // The hunt: these pictures each hide a surprise. Dad finds Santa in the house first, then the others in any order,
 // and finding them all opens Santa's scroll. A gift with any other picture doesn't count.
-export const HIDING = ['house', 'umbrella', 'tv', 'phone'];
+export const HIDING = ['house', 'umbrella', 'tv', 'phone', 'popcorn', 'parcel'];
 export function hunt(state, config) {
   const all = [...new Set(config.vouchers.map(c => c.picture))].filter(p => HIDING.includes(p));
   const missing = all.filter(p => !state.found.includes(p));

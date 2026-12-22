@@ -30,7 +30,7 @@ To see it early, open the app with `?preview` on the end. Nothing is saved or em
 
 ## The hidden surprises
 
-The house, umbrella, TV and phone pictures each hide one. Santa, in the house, has to be found first, and finding all of them opens his scroll. The count follows the gift list, and a gift with any other picture doesn't count. The scenes are in `surprises.js` and `egg.js`.
+The house, umbrella, TV, phone, popcorn and parcel pictures each hide one. Santa, in the house, has to be found first, and finding all of them opens his scroll. The count follows the gift list, and a gift with any other picture doesn't count. The scenes are in `surprises.js` and `egg.js`.
 
 ## Versions
 

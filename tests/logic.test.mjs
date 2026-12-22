@@ -103,6 +103,11 @@ test('2028 plan: rent every month, bills in their own months, sharing only Decem
   assert.deepEqual(rogers, ['2028-01', '2028-04', '2028-08', '2028-12']);
   assert.deepEqual(bell.filter(m => rogers.includes(m)), ['2028-12']);
 });
+test('2028 plan: Netflix and Prime, sharing only December with each other', () => {
+  const s = L.emptyState(), c = config();
+  assert.deepEqual(months(s, c, 'free-netflix'), ['2028-02', '2028-05', '2028-10', '2028-12']);
+  assert.deepEqual(months(s, c, 'free-prime'), ['2028-03', '2028-07', '2028-11', '2028-12']);
+});
 test('bills he already used come off the front, so December always has one', () => {
   const s = L.emptyState(), c = config(), bell = c.vouchers.find(x => x.id === 'half-bell-bill');
   L.redeem(s, bell, D(2027, 5, 1)); L.redeem(s, bell, D(2027, 6, 1));
@@ -141,12 +146,13 @@ test('the hunt: Santa first, then any order, and all of them opens the scroll', 
   assert.equal(L.canPlay(s, c, 'phone'), true);
   assert.equal(L.canPlay(s, c, 'fork'), false);
   L.find(s, 'phone'); L.find(s, 'tv');
-  assert.deepEqual(L.hunt(s, c), { total: 4, found: 3, next: 'umbrella', done: false });
-  L.find(s, 'umbrella');
+  assert.deepEqual(L.hunt(s, c), { total: 6, found: 3, next: 'umbrella', done: false });
+  L.find(s, 'umbrella'); assert.equal(L.hunt(s, c).next, 'popcorn');
+  L.find(s, 'popcorn'); L.find(s, 'parcel');
   assert.equal(L.hunt(s, c).done, true);
 });
 
 test('a gift with no surprise does not count in the hunt', () => {
   const c = config(); c.vouchers.push({ ...rent(c), id: 'x', picture: 'fork' }, { ...rent(c), id: 'y' });
-  assert.equal(L.hunt(L.emptyState(), c).total, 4);
+  assert.equal(L.hunt(L.emptyState(), c).total, 6);
 });

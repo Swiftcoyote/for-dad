@@ -50,6 +50,26 @@
       "picture": "phone",
       "added": "2026-12-25",
       "autoMonths": [1, 4, 8, 12]
+    },
+    {
+      "id": "free-netflix",
+      "title": "One Month of Free Netflix",
+      "description": "Pick the movie. This month is on me.",
+      "count": 4,
+      "colour": "rust",
+      "picture": "popcorn",
+      "added": "2026-12-25",
+      "autoMonths": [2, 5, 10, 12]
+    },
+    {
+      "id": "free-prime",
+      "title": "One Month of Free Amazon Prime",
+      "description": "Order away. This month is on me.",
+      "count": 4,
+      "colour": "teal",
+      "picture": "parcel",
+      "added": "2026-12-25",
+      "autoMonths": [3, 7, 11, 12]
     }
   ]
 }
