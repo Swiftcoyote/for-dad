@@ -54,17 +54,17 @@ nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stro
 /* the tickets underneath */
 .under{position:relative;z-index:-1;height:22px;margin:-15px 7px 0;background:#d5dfda;border-radius:0 0 14px 14px;box-shadow:0 2px 0 #06221a}
 .under+.under{z-index:-2;margin:-15px 14px 0;background:#aebfb7}
-/* the bottom of a used ticket, tearing off from the right and falling */
+/* the bottom of a used ticket, tearing from the right and flying off the left side */
 .ticket .stub{scroll-margin-bottom:calc(6rem + var(--bot))}
 .piece{position:absolute;left:0;right:0;z-index:1;pointer-events:none;transform-origin:0 0;filter:drop-shadow(0 5px 6px #0006);animation:tear 1.7s .2s both}
 .tearing{z-index:2}
-/* the last one keeps its colours until the bottom has fallen, and then gets its stamp */
+/* the last one keeps its colours until the bottom is gone, and then gets its stamp */
 .tearing.done .panel,.tearing.done h2{animation:fresh .3s 1.5s backwards}
 .tearing.done .gone b{animation:fade .3s 1.5s backwards}
 .tearing.done .stamp{animation:stamped .35s 1.5s cubic-bezier(.2,1.4,.4,1) backwards}
 @keyframes fresh{from{filter:none;color:var(--c)}}
 @keyframes stamped{from{transform:rotate(12deg) scale(2.5);opacity:0}}
-@keyframes tear{0%{transform:none;animation-timing-function:ease-in}18%{transform:rotate(2.5deg)}26%{transform:rotate(2.8deg);animation-timing-function:ease-in}48%{transform:rotate(8deg);animation-timing-function:ease-out}58%{transform:rotate(9deg);opacity:1;animation-timing-function:cubic-bezier(.5,0,.9,.6)}100%{transform:translate(12px,110vh) rotate(24deg);opacity:1}}
+@keyframes tear{0%{transform:none;animation-timing-function:ease-in}18%{transform:rotate(2deg)}26%{transform:rotate(2.3deg);animation-timing-function:ease-in}46%{transform:translate(-6px,2px) rotate(6deg);animation-timing-function:ease-out}56%{transform:translate(-10px,4px) rotate(6.5deg);animation-timing-function:cubic-bezier(.5,0,.8,.5)}100%{transform:translate(-125%,30px) rotate(-5deg)}}
 .empty{color:#fff;text-align:center;padding:2.5rem 1rem;font-size:1.15rem}
 
 .sheetlike{background:#fff;border-radius:16px;padding:1.2rem 1.1rem;margin-bottom:1rem}
