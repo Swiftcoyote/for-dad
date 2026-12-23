@@ -2,6 +2,11 @@
 
 Dad's gift is the Christmas 2026 Edition, and that name stays. The version goes up when something new is added. The build number goes up by one with every update and never resets.
 
+## 1.0, build 23
+
+- The consumption schedule goes by month: January 2028, February 2028 and so on. The tickets, the "Sneaky!" page and the fine print name the month too, not the day.
+- On the day leftovers use themselves, the pop-up only says which gifts are being used and for which month. When they do it hasn't changed.
+
 ## 1.0, build 22
 
 - The app is now the Christmas 2026 Edition, version 1.0. Both show at the bottom of Help and in the emails.

@@ -144,7 +144,7 @@ async function goToGift(id) {
 function useBy(c) {
   const start = L.autoStart(config, c), last = new Date(L.useDay(config, start) - 864e5);
   if (L.coveredMonth(config, now()) < start) return `Use by ${long(last)}`;
-  return `${c.count === 1 ? 'It' : 'The next one'} uses itself on ${long(L.useDay(config, L.schedule(state, config, now()).find(r => r.item === c).month))}`;
+  return `${c.count === 1 ? 'It' : 'The next one'} uses itself for ${monthName(L.firstOf(L.schedule(state, config, now()).find(r => r.item === c).month))}`;
 }
 
 function notes() {
@@ -282,7 +282,7 @@ function reveal() {
     <h2>${first ? "You didn't think I'd let you skip these, did you?" : news.length === 1 ? `Another ${one()} used itself` : `More ${many()} used themselves`}</h2>
     <p>${first ? `Your ${many()} never run out. When you leave them, they use themselves.` : 'Whether you like it or not.'} This time:</p>
     <ul class="log">${Object.entries(counts).map(([t, es]) => `<li><b>${esc(t)}</b><span>${es.length === 1 ? `Used for ${monthName(es[0].at)}` : `Used ${es.length} times for you`}</span></li>`).join('')}</ul>
-    <p>${left ? `You still have ${left} left. The next one uses itself on ${long(L.useDay(config, L.schedule(state, config, now())[0].month))}, unless you get there first.` : "That's every last one. I love you, Dad."}</p>
+    <p>${left ? `You still have ${left} left. The next one uses itself for ${monthName(L.firstOf(L.schedule(state, config, now())[0].month))}, unless you get there first.` : "That's every last one. I love you, Dad."}</p>
     <button class="btn" data-close>${first ? 'You got me' : 'Okay'}</button></div>`, 'berry');
   state.autoSeen = autos.length; save();
 }
@@ -292,14 +292,14 @@ const found = p => { L.find(state, p); save(); return L.hunt(state, config); };
 function santa(finale) {
   const h = L.hunt(state, config);
   // Once the scroll has been opened, a gift added later doesn't tie it up again.
-  // The 2028 dates of the gifts he still has, one entry for each month.
+  // The 2028 months of the gifts he still has, one entry for each.
   const months = [];
   for (const { month, item } of L.schedule(state, config, now())) {
-    const date = long(L.useDay(config, month));
-    if (months.at(-1)?.date !== date) months.push({ date, covers: monthName(L.firstOf(month)), gifts: [] });
+    const name = monthName(L.firstOf(month));
+    if (months.at(-1)?.name !== name) months.push({ name, gifts: [] });
     months.at(-1).gifts.push({ title: esc(item.title), colour: colour(item) });
   }
-  openEgg($('#egg'), { ...h, months, done: h.done || state.scrollSeen, finale, lastDay: long(L.useDay(config, config.sneakyFrom) - 864e5), starts: long(L.useDay(config, config.sneakyFrom)) });
+  openEgg($('#egg'), { ...h, months, done: h.done || state.scrollSeen, finale, lastDay: long(L.useDay(config, config.sneakyFrom) - 864e5), starts: monthName(L.firstOf(config.sneakyFrom)) });
 }
 // The first time every surprise is found, Santa comes by himself, as soon as nothing else is open.
 function finale() {

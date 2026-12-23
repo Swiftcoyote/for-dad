@@ -11,16 +11,24 @@ export function isNudgeDay(config, now) {
   return +today === +L.useDay(config, next) || (now.getDate() === 1 && today < first);
 }
 
+// Once leftovers use themselves, the pop-up only says which ones are being used, and for which month.
+function usedToday(config, state, now) {
+  const covered = L.coveredMonth(config, now), month = L.firstOf(covered).toLocaleDateString('en-CA', { month: 'long' });
+  // The app may not have been opened yet today, so this catches up on a copy.
+  const s = structuredClone(state); L.catchUp(s, config, now);
+  const gifts = s.events.filter(e => e.kind === 'auto' && L.monthOf(new Date(e.at)) === covered).map(e => e.title), left = L.totalLeft(s, config);
+  const title = now.getMonth() === 11 && now.getDate() === 25 ? 'Merry Christmas, Dad!' : 'Just a reminder, Dad';
+  const body = gifts.length ? `${gifts.length === 1 ? 'This gift is' : 'These gifts are'} being used for ${month}: ${new Intl.ListFormat('en-CA').format(gifts)}.`
+    : left ? `No gifts are being used for ${month}. You still have ${left} left.` : 'You used every last gift. Well done!';
+  return { title, body, item: '' };
+}
+
 // What the pop-up says on this phone today. A push has to show something, so this always returns something.
 export function nudgeFor(config, state, now) {
   const month = L.monthOf(now), next = L.addMonths(month, 1), days = Math.round((L.firstOf(next) - midnight(now)) / DAY);
   const have = config.vouchers.filter(c => L.leftOf(state, c)), turn = now.getFullYear() * 12 + now.getMonth();
   const pick = (list, n) => list?.length ? list[n % list.length] : null;
-  if (midnight(now) >= L.useDay(config, config.sneakyFrom)) {
-    const christmas = month.endsWith('-12') && now.getDate() >= 24;
-    if (!have.some(c => c.dueFirst)) return { title: christmas ? 'Merry Christmas, Dad!' : 'Psst, Dad', body: 'Tap to see what your gifts are up to.', item: '' };
-    return { title: christmas ? 'Merry Christmas, Dad!' : 'Something sneaky happened, Dad', body: `Rent for ${L.firstOf(next).toLocaleDateString('en-CA', { month: 'long' })} just took care of itself. Tap to see.`, item: '' };
-  }
+  if (midnight(now) >= L.useDay(config, config.sneakyFrom)) return usedToday(config, state, now);
   const recent = c => state.events.some(e => e.item === c.id && now - e.at < 14 * DAY && now - e.at > -DAY);
   const rent = have.find(c => c.dueFirst && !recent(c)), bills = config.vouchers.filter(c => !c.dueFirst);
   const say = (c, set = c.nudges) => { const [title, body] = pick(set, turn) || ['A gift is waiting, Dad', `This could be the day for "${c.title}."`]; return { title, body, item: c.id }; };

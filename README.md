@@ -30,7 +30,7 @@ To see it early, open the app with `?preview` on the end. Nothing is saved or em
 
 ## Reminders
 
-A phone that says yes emails you a code. In **Settings > Secrets and variables > Actions**, save it as `DADS_PHONE` or `MY_PHONE`. Never put a code anywhere else: this repository is public. Every day, `.github/workflows/reminders.yml` checks the date. On the 1st, and `leadDays` days before the next 1st, it wakes up the phones, and each phone picks the words from the gifts it still has (`nudge.js`). In 2028 only the second one is left, on the day leftovers use themselves.
+A phone that says yes emails you a code. In **Settings > Secrets and variables > Actions**, save it as `DADS_PHONE` or `MY_PHONE`. Never put a code anywhere else: this repository is public. Every day, `.github/workflows/reminders.yml` checks the date. On the 1st, and `leadDays` days before the next 1st, it wakes up the phones, and each phone picks the words from the gifts it still has (`nudge.js`). In 2028 only the second one is left, on the day leftovers use themselves, and it says which gifts are being used for the month.
 
 - **Try one now:** Actions > Reminders > Run workflow.
 - **The words** are each gift's `nudges` in `data/vouchers.json`: a title and a line, taking turns. `dueFirst` marks the gift that is due on the 1st, which is rent.

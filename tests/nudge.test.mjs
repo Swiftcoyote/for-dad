@@ -32,9 +32,22 @@ test('never a gift he just used or ran out of', () => {
   const all = L.emptyState(); for (const v of c.vouchers) for (let i = 0; i < v.count; i++) L.redeem(all, v, D(2027, 1, 2));
   assert.ok(nudgeFor(c, all, D(2027, 3, 1)).body);
 });
-test('from Christmas Day 2027 it tells him rent took care of itself, and not a day before', () => {
-  const c = config(), s = L.emptyState();
-  assert.match(nudgeFor(c, s, D(2027, 12, 25)).body, /Rent for January/); assert.doesNotMatch(nudgeFor(c, s, D(2027, 12, 1)).body, /itself/);
+test('from Christmas Day 2027 it only says which gifts are being used, and for which month', () => {
+  const c = config(), s = L.emptyState(), on = (y, m, d) => nudgeFor(c, s, D(y, m, d));
+  assert.doesNotMatch(on(2027, 12, 24).body, /being used/);
+  assert.deepEqual(on(2027, 12, 25), { title: 'Merry Christmas, Dad!', body: 'These gifts are being used for January: One Month of Free Rent and 50% Off Your Rogers Bill.', item: '' });
+  assert.equal(s.events.length, 0); // it only looks
+  assert.match(on(2028, 1, 3).body, /for January: .*Rogers/); // the phone was off for days
+  const feb = on(2028, 1, 25); assert.match(feb.body, /^These gifts are being used for February: .*Netflix\.$/);
+  L.catchUp(s, c, D(2028, 1, 25)); assert.deepEqual(on(2028, 1, 25), feb); // the app was opened first
+  assert.match(on(2028, 11, 24).body, /for December: .*Rent.*Bell.*Rogers.*Netflix.*Prime/);
+});
+test('in 2028 it has words for one gift, a month with none, and nothing left', () => {
+  const c = config(), s = L.emptyState(); c.vouchers = [of(c, 'half-bell-bill')];
+  assert.equal(nudgeFor(c, s, D(2028, 2, 23)).body, 'This gift is being used for March: 50% Off Your Bell Bill.');
+  assert.equal(nudgeFor(c, s, D(2028, 1, 25)).body, 'No gifts are being used for February. You still have 4 left.');
+  for (let i = 0; i < 4; i++) L.redeem(s, c.vouchers[0], D(2027, 5, 1));
+  assert.match(nudgeFor(c, s, D(2028, 1, 25)).body, /every last gift/);
 });
 test('a gift added in the workshop has words too', () => {
   const c = config(); c.vouchers = [{ id: 'x', title: 'Dinner Out', count: 2, added: '2027-01-01' }];
