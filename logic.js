@@ -126,8 +126,17 @@ export const backupCode = state => b64(JSON.stringify([1, state.cursor, state.ev
 export function fromBackup(code) {
   const [v, cursor, events] = JSON.parse(unb64(code.replace(/\s/g, '')));
   if (v !== 1 || !Array.isArray(events) || typeof cursor !== 'string') throw new Error('bad code');
-  return { ...emptyState(), opened: true, toured: true, cursor, autoSeen: events.length,
+  return { ...emptyState(), opened: true, toured: true, cursor, autoSeen: events.filter(e => e[5]).length,
     events: events.map(([id, item, title, number, at, auto, note]) => ({ id, item, title, number, at, kind: auto ? 'auto' : 'dad', note: note || '', sent: true })) };
+}
+// Adds a code to what this phone already knows, so nothing used here is forgotten. An older code from the same phone
+// changes nothing. On a new phone, leftovers are counted again from the code, because it didn't know what was used.
+export function restore(state, code) {
+  const old = fromBackup(code), has = (s, e) => s.events.some(x => x.id === e.id);
+  if (old.events.every(e => has(state, e))) return state;
+  const mine = state.events.filter(e => e.kind === 'dad' && !has(old, e));
+  for (const e of mine) old.events.push({ ...e, number: usedOf(old, e.item) + 1 });
+  return { ...state, cursor: old.cursor, autoSeen: old.autoSeen, events: old.events };
 }
 
 const day = t => new Date(t).toLocaleDateString('en-CA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });

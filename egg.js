@@ -56,7 +56,7 @@ export function openEgg(box, { lastDay, starts, months, found, total, done, fina
     <div class="go">${done ? '<button class="btn" data-egg="scroll">Read Santa\'s scroll</button>' : ''}<button class="btn quiet" data-egg="close">Back to my gifts</button></div>
     <div class="fine" hidden><article><h2 tabindex="-1">The Fine Print</h2><ol>
       <li>The use of these gifts is required.</li>
-      <li>They can't be refused, returned, or forgotten.</li>
+      <li>They can't be refused, returned or forgotten.</li>
       <li>Any gift not used by ${lastDay} will be used automatically, starting with ${starts}.</li>
       <li>Whether you like it or not, the automated system cannot be undone, turned off or reset.</li>
       <li>Leftover gifts take turns, a week before each month starts, until every last one is gone.</li>

@@ -159,3 +159,16 @@ test('a gift with no surprise does not count in the hunt', () => {
   const c = config(); c.vouchers.push({ ...rent(c), id: 'x', picture: 'fork' }, { ...rent(c), id: 'y' });
   assert.equal(L.hunt(L.emptyState(), c).total, 6);
 });
+
+test('a code adds to a phone and never takes anything away', () => {
+  const s = L.emptyState(), c = config(), r = rent(c), left = x => L.leftOf(x, r);
+  for (let i = 0; i < 5; i++) L.redeem(s, r, D(2027, 1 + i, 2));
+  const code = L.backupCode(s);
+  L.redeem(s, r, D(2027, 8, 2)); assert.equal(L.restore(s, code), s); assert.equal(left(s), 6); // an older code, same phone
+  const n = { ...L.emptyState(), found: ['house'] }; L.redeem(n, r, D(2027, 8, 3)); // a new phone, one used before pasting
+  const m = L.restore(n, code); assert.equal(left(m), 6); assert.equal(m.events.at(-1).sent, false); assert.equal(m.events.at(-1).number, 6); assert.deepEqual(m.found, ['house']);
+  assert.equal(m.autoSeen, 0); assert.equal(L.catchUp(m, c, D(2027, 12, 25)).length, 2); // so the first Sneaky page still shows
+  const late = L.emptyState(); L.catchUp(late, c, D(2028, 3, 1)); // a new phone in 2028 guessed before it had the code
+  L.catchUp(s, c, D(2028, 3, 1)); const back = L.restore(late, L.backupCode(s)); L.catchUp(back, c, D(2028, 3, 1));
+  assert.equal(L.totalLeft(back, c), L.totalLeft(s, c));
+});

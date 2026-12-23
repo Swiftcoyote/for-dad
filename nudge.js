@@ -27,7 +27,8 @@ function usedToday(config, state, now) {
 export function nudgeFor(config, state, now) {
   const month = L.monthOf(now), next = L.addMonths(month, 1), days = Math.round((L.firstOf(next) - midnight(now)) / DAY);
   const have = config.vouchers.filter(c => L.leftOf(state, c)), turn = now.getFullYear() * 12 + now.getMonth();
-  const pick = (list, n) => list?.length ? list[n % list.length] : null;
+  // An even number of messages needs a slower count, or a gift whose turn is every fourth month always gets the same one.
+  const pick = (list, n) => list?.length ? list[(list.length % 2 ? n : n >> 3) % list.length] : null;
   if (midnight(now) >= L.useDay(config, config.sneakyFrom)) return usedToday(config, state, now);
   const recent = c => state.events.some(e => e.item === c.id && now - e.at < 14 * DAY && now - e.at > -DAY);
   const rent = have.find(c => c.dueFirst && !recent(c)), bills = config.vouchers.filter(c => !c.dueFirst);
@@ -41,7 +42,7 @@ export function nudgeFor(config, state, now) {
   const yearly = c => c.count === 1 && c.autoMonths?.length === 1, open = c => have.includes(c) && !recent(c);
   const due = bills.find(c => yearly(c) && open(c) && c.autoMonths[0] === Number(next.slice(5)));
   const queue = bills.filter(c => !yearly(c)), start = queue.length && turn % queue.length;
-  const c = due || [...queue.slice(start), ...queue.slice(0, start)].find(open) || bills.find(open);
+  const c = due || [...queue.slice(start), ...queue.slice(0, start)].find(open);
   if (c) { const n = say(c); if (month.endsWith('-01') && now.getDate() === 1) n.title = 'Happy New Year, Dad!'; return n; }
   return { title: 'Hi, Dad', body: have.length ? 'Your gifts are here whenever you want one.' : 'You used every last gift. Well done!', item: '' };
 }
