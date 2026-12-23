@@ -159,3 +159,32 @@ test('a gift with no surprise does not count in the hunt', () => {
   const c = config(); c.vouchers.push({ ...rent(c), id: 'x', picture: 'fork' }, { ...rent(c), id: 'y' });
   assert.equal(L.hunt(L.emptyState(), c).total, 6);
 });
+
+test('rent asks for a month: next month, or this one on the 1st, and never one that is covered', () => {
+  const s = L.emptyState(), c = config(), r = rent(c), ask = (y, m, d) => L.monthChoices(s, r, D(y, m, d));
+  assert.deepEqual(ask(2026, 12, 25), { months: ['2026-12', '2027-01'], pick: '2027-01' });
+  assert.equal(ask(2027, 2, 1).pick, '2027-02');
+  L.redeem(s, r, D(2026, 12, 25), '', '2027-01');
+  assert.deepEqual(ask(2026, 12, 26), { months: ['2026-12', '2027-02'], pick: '2027-02' });
+  assert.deepEqual(ask(2027, 1, 5), { months: ['2027-02', '2027-03'], pick: '2027-02' });
+});
+test('a month Dad covered himself is skipped, and the plan agrees', () => {
+  const s = L.emptyState(), c = config(), r = rent(c);
+  L.redeem(s, r, D(2027, 12, 20), '', '2028-01');
+  const plan = months(s, c, 'free-rent'); assert.equal(plan.length, 11); assert.equal(plan[0], '2028-02'); assert.equal(plan.at(-1), '2028-12');
+  assert.deepEqual(L.catchUp(s, c, D(2027, 12, 25)).map(e => e.item), ['half-rogers-bill']);
+  assert.match(L.emailFor([s.events[0]], s, c).message, /\nFor: January 2028\n/);
+  assert.equal(L.fromBackup(L.backupCode(s)).events[0].month, '2028-01');
+});
+test('a code adds to a phone and never takes anything away', () => {
+  const s = L.emptyState(), c = config(), r = rent(c), left = x => L.leftOf(x, r);
+  for (let i = 0; i < 5; i++) L.redeem(s, r, D(2027, 1 + i, 2));
+  const code = L.backupCode(s);
+  L.redeem(s, r, D(2027, 8, 2)); assert.equal(L.restore(s, code), s); assert.equal(left(s), 6); // an older code, same phone
+  const n = { ...L.emptyState(), found: ['house'] }; L.redeem(n, r, D(2027, 8, 3)); // a new phone, one used before pasting
+  const m = L.restore(n, code); assert.equal(left(m), 6); assert.equal(m.events.at(-1).sent, false); assert.equal(m.events.at(-1).number, 6); assert.deepEqual(m.found, ['house']);
+  assert.equal(m.autoSeen, 0); assert.equal(L.catchUp(m, c, D(2027, 12, 25)).length, 2); // so the first Sneaky page still shows
+  const late = L.emptyState(); L.catchUp(late, c, D(2028, 3, 1)); // a new phone in 2028 guessed before it had the code
+  L.catchUp(s, c, D(2028, 3, 1)); const back = L.restore(late, L.backupCode(s)); L.catchUp(back, c, D(2028, 3, 1));
+  assert.equal(L.totalLeft(back, c), L.totalLeft(s, c));
+});

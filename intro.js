@@ -109,7 +109,7 @@ function musicBox() {
     });
     for (const [, n, d] of TUNE.matchAll(/([A-Gacg])([\d.]+)/g)) { ping(HZ[n], t, .22, 2.4); t += d * beat; }
   }
-  return { jingle: JINGLE_BASS.length * 4 * quick * 1000, mute(m) { out.gain.setTargetAtTime(m ? 0 : .5, ctx.currentTime, .05); }, stop() { out.gain.setTargetAtTime(0, ctx.currentTime, .4); setTimeout(() => ctx.close().catch(() => {}), 2000); } };
+  return { rest(on) { (on ? ctx.suspend() : ctx.resume()).catch(() => {}); }, jingle: JINGLE_BASS.length * 4 * quick * 1000, mute(m) { out.gain.setTargetAtTime(m ? 0 : .5, ctx.currentTime, .05); }, stop() { out.gain.setTargetAtTime(0, ctx.currentTime, .4); setTimeout(() => ctx.close().catch(() => {}), 2000); } };
 }
 
 export const letterHTML = (l, esc) => `<h2>${esc(l.greeting)}</h2>${l.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}${l.closing ? `<p class="sign">${esc(l.closing)}</p>` : ''}${l.signature ? `<p class="sign">${esc(l.signature)}</p>` : ''}`;
@@ -122,9 +122,12 @@ export function playIntro(root, letter, esc, colours) {
     <button class="btn go">Open your present</button><div id="letter"><article>${letterHTML(letter, esc)}</article><button class="btn next">Show the whole letter</button></div><button class="snd" hidden>Sound off</button>`;
   const s = snow(root.querySelector('canvas')), $ = q => root.querySelector(q), art = $('article'), next = $('.next'), snd = $('.snd');
   let alive = true, music = null, muted = false, all = false;
+  const rest = () => music?.rest(document.hidden);
   return new Promise(done => {
-    const end = () => { if (!alive) return; alive = false; current = null; s.stop(); music?.stop(); root.hidden = true; root.innerHTML = ''; done(); };
+    const end = () => { if (!alive) return; alive = false; current = null; document.removeEventListener('visibilitychange', rest); s.stop(); music?.stop(); root.hidden = true; root.innerHTML = ''; done(); };
     current = end;
+    // The music waits while the app isn't on the screen.
+    document.addEventListener('visibilitychange', rest);
     const words = [];
     art.querySelectorAll('h2,p').forEach(p => { p.innerHTML = p.textContent.split(' ').map(w => `<span class="w">${esc(w)}</span>`).join(' '); words.push([...p.children]); });
     const ready = () => { all = true; words.flat().forEach(w => w.classList.add('on')); next.textContent = "See what's inside"; };

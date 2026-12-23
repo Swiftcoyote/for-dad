@@ -65,9 +65,20 @@ export function autoStart(config, c) {
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
-export function redeem(state, c, now, note = '') {
+// The month an event covers. Only rent asks Dad for one, because it is due on the 1st.
+const monthFor = e => e.kind === 'auto' ? monthOf(new Date(e.at)) : e.month || '';
+export const covered = (state, id, month) => state.events.some(e => e.item === id && monthFor(e) === month);
+// The two months Dad can pick from: the first ones from this month on that aren't covered yet. pick is the likely one:
+// this month on the 1st, and next month after that.
+export function monthChoices(state, c, now) {
+  const months = [], start = monthOf(now);
+  for (let m = start; months.length < 2; m = addMonths(m, 1)) if (!covered(state, c.id, m)) months.push(m);
+  return { months, pick: months[0] === start && now.getDate() > 1 ? months[1] : months[0] };
+}
+
+export function redeem(state, c, now, note = '', month = '') {
   if (leftOf(state, c) < 1) return null;
-  const e = { id: uid(), item: c.id, title: c.title, number: usedOf(state, c.id) + 1, at: now.getTime(), kind: 'dad', note: note.trim().slice(0, 300), sent: false };
+  const e = { id: uid(), item: c.id, title: c.title, number: usedOf(state, c.id) + 1, at: now.getTime(), kind: 'dad', note: note.trim().slice(0, 300), sent: false, ...(month && { month }) };
   state.events.push(e);
   return e;
 }
@@ -75,11 +86,12 @@ export function redeem(state, c, now, note = '') {
 // Which gifts use themselves for month m.
 // No autoMonths: one every month until they are gone. With autoMonths (such as 3, 6, 9, 12): one in each of those
 // months, and if fewer are left than months to come this year, the early months are skipped so the last one is kept.
-function picks(config, m, left) {
+// A month Dad already used a rent gift for is skipped.
+function picks(state, config, m, left) {
   const month = Number(m.slice(5));
   return config.vouchers.filter(c => {
     const n = left(c);
-    if (autoStart(config, c) > m || n < 1) return false;
+    if (autoStart(config, c) > m || n < 1 || covered(state, c.id, m)) return false;
     return !c.autoMonths || (c.autoMonths.includes(month) && n >= c.autoMonths.filter(x => x >= month).length);
   });
 }
@@ -93,7 +105,7 @@ export function catchUp(state, config, now) {
   let m = state.cursor ? addMonths(state.cursor, 1) : config.sneakyFrom;
   if (m < config.sneakyFrom) m = config.sneakyFrom;
   for (; m <= current; m = addMonths(m, 1)) {
-    for (const c of picks(config, m, c => leftOf(state, c))) {
+    for (const c of picks(state, config, m, c => leftOf(state, c))) {
       const e = { id: uid(), item: c.id, title: c.title, number: usedOf(state, c.id) + 1, at: firstOf(m).getTime(), kind: 'auto', note: '', sent: false };
       state.events.push(e); made.push(e);
     }
@@ -108,7 +120,7 @@ export function schedule(state, config, now) {
   let m = addMonths(coveredMonth(config, now), 1);
   if (m < config.sneakyFrom) m = config.sneakyFrom;
   for (; [...left.values()].some(n => n > 0); m = addMonths(m, 1))
-    for (const c of picks(config, m, c => left.get(c))) { left.set(c, left.get(c) - 1); rows.push({ month: m, item: c }); }
+    for (const c of picks(state, config, m, c => left.get(c))) { left.set(c, left.get(c) - 1); rows.push({ month: m, item: c }); }
   return rows;
 }
 
@@ -122,12 +134,21 @@ const b64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
 const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0)));
 
 // A short code in every email. Pasting it into a new phone puts the used gifts back.
-export const backupCode = state => b64(JSON.stringify([1, state.cursor, state.events.map(e => [e.id, e.item, e.title, e.number, e.at, e.kind === 'auto' ? 1 : 0, e.note])]));
+export const backupCode = state => b64(JSON.stringify([1, state.cursor, state.events.map(e => [e.id, e.item, e.title, e.number, e.at, e.kind === 'auto' ? 1 : 0, e.note, ...(e.month ? [e.month] : [])])]));
 export function fromBackup(code) {
   const [v, cursor, events] = JSON.parse(unb64(code.replace(/\s/g, '')));
   if (v !== 1 || !Array.isArray(events) || typeof cursor !== 'string') throw new Error('bad code');
-  return { ...emptyState(), opened: true, toured: true, cursor, autoSeen: events.length,
-    events: events.map(([id, item, title, number, at, auto, note]) => ({ id, item, title, number, at, kind: auto ? 'auto' : 'dad', note: note || '', sent: true })) };
+  return { ...emptyState(), opened: true, toured: true, cursor, autoSeen: events.filter(e => e[5]).length,
+    events: events.map(([id, item, title, number, at, auto, note, month]) => ({ id, item, title, number, at, kind: auto ? 'auto' : 'dad', note: note || '', sent: true, ...(month && { month }) })) };
+}
+// Adds a code to what this phone already knows, so nothing used here is forgotten. An older code from the same phone
+// changes nothing. On a new phone, leftovers are counted again from the code, because it didn't know what was used.
+export function restore(state, code) {
+  const old = fromBackup(code), has = (s, e) => s.events.some(x => x.id === e.id);
+  if (old.events.every(e => has(state, e))) return state;
+  const mine = state.events.filter(e => e.kind === 'dad' && !has(old, e));
+  for (const e of mine) old.events.push({ ...e, number: usedOf(old, e.item) + 1 });
+  return { ...state, cursor: old.cursor, autoSeen: old.autoSeen, events: old.events };
 }
 
 const day = t => new Date(t).toLocaleDateString('en-CA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
@@ -142,7 +163,7 @@ export function emailFor(events, state, config, version = '', phrase = '') {
   const left = config.vouchers.map(c => `${c.title}: ${leftOf(state, c)} of ${c.count} left`).join('\n');
   const subject = dad ? `Dad used a ${one}: ${e.title}` : `${events.length} of Dad's ${many} used ${events.length === 1 ? 'itself' : 'themselves'}`;
   const what = dad
-    ? `Dad just cashed in "${e.title}" (number ${e.number}).\nWhen: ${day(e.at)}${e.note ? `\nHis note: ${e.note}` : ''}`
+    ? `Dad just cashed in "${e.title}" (number ${e.number}).\nWhen: ${day(e.at)}${e.month ? `\nFor: ${monthName(firstOf(e.month))}` : ''}${e.note ? `\nHis note: ${e.note}` : ''}`
     : `These were left over, so they used themselves:\n${events.map(x => `- ${x.title}, for ${monthName(x.at)}`).join('\n')}`;
   return { subject, message: withPhrase(phrase, `${what}\n\nWhat's left:\n${left}\n\nReference: ${events.map(x => x.id).join(', ')}\n\nKeep this in case Dad changes phones. Paste it under Help, "I have a new phone":\n${backupCode(state)}${version ? `\n\n${version}` : ''}`) };
 }

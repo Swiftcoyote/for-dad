@@ -117,7 +117,10 @@ dialog[open]{animation:up .28s cubic-bezier(.2,.9,.3,1)}
 #gate svg.pic{height:9rem;margin-bottom:1rem}
 #gate h1{font-size:2rem}#gate>div>p{margin:.7rem 0 1.2rem;font-size:1.08rem}
 #gate ol.how li::before{background:var(--gold);color:#2b2000}
-#gate .link{color:#fff}
+#gate .link{color:#fff}#gate details{border-color:#ffffff40;margin-top:1.1rem}
+.when{border:0;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.when legend{font-weight:700;margin-bottom:.5rem;padding:0}
+.when label{position:relative;display:grid}.when input{position:absolute;inset:0;opacity:0}.when span{display:grid;place-items:center;text-align:center;min-height:3.2rem;border:2px solid #7d9187;border-radius:12px;padding:.3rem;font-weight:700}
+.when :checked+span{background:var(--c);border-color:var(--c);color:#fff}.when :focus-visible+span{outline:4px solid var(--gold);outline-offset:3px}
 #gate textarea{color:var(--ink)}
 
 #prebar{position:sticky;top:0;z-index:40;background:#fff;color:var(--ink);padding:8px 12px;font-size:14px;display:flex;gap:8px;overflow-x:auto;align-items:center}

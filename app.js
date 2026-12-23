@@ -116,9 +116,16 @@ function askToNudge() {
   open(`<div class="in"><h2 tabindex="-1" autofocus>Can I send you a nudge?</h2><p>Now and then your phone will pop up a little reminder from me to use a ${one()}. Two a month, at most.</p>
     <p>Tap the button, then tap <b>Allow</b>.</p><div class="stack"><button class="btn" data-do="nudge">Yes, remind me</button><button class="btn quiet" data-do="nonudge">Not now</button></div></div>`);
 }
+// Stays up until he closes it, so there is time to read it.
+function showBlocked() {
+  open(`<div class="in"><h2 tabindex="-1" autofocus>Your phone is blocking them</h2><ol class="how" style="margin-top:1rem">
+    <li><span><b>Find the app's settings</b>On your Home screen, press and hold Gifts for Dad. Then tap App info.</span></li>
+    <li><span><b>Turn on Notifications</b></span></li>
+    <li><span><b>Come back here</b>Tap Help, then "Turn on reminders."</span></li></ol><button class="btn" data-close>Okay</button></div>`);
+}
 async function startNudging() {
   if (sheet.open) sheet.close();
-  if (await Notification.requestPermission() !== 'granted') return toast(Notification.permission === 'denied' ? "Your phone is blocking them. Hold the app's picture, tap App info, then turn on Notifications." : 'No problem. You can turn them on under Help.');
+  if (await Notification.requestPermission() !== 'granted') return Notification.permission === 'denied' ? showBlocked() : toast('No problem. You can turn them on under Help.');
   store.set(NUDGE, { ...store.get(NUDGE), on: true });
   $('#v-help').innerHTML = ''; render();
   // The first one comes right away, so he knows what they look like.
@@ -135,7 +142,8 @@ async function stopNudging() {
 async function goToGift(id) {
   if (!state?.toured || sheet.open || !$('#tour').hidden || $('#egg').open) return;
   go('home');
-  await document.fonts.ready; // the letters change how tall the tickets are
+  await Promise.all(['20px Alfa', '20px Atkinson', 'bold 20px Atkinson'].map(x => document.fonts.load(x))).catch(() => {}); // the letters change how tall the tickets are
+  await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); // and the list is laid out again with them
   const el = id && $(`#tickets [data-id="${CSS.escape(id)}"]`);
   if (el) scrollTo(0, scrollY + el.getBoundingClientRect().top - 90);
 }
@@ -193,7 +201,7 @@ async function tear(c) {
 function usedHTML() {
   const ev = [...state.events].sort((a, b) => b.at - a.at);
   if (!ev.length) return `<p class="empty">Nothing used yet. Go on, pick one. That's what they're for.</p>`;
-  return `<div class="sheetlike"><h2>${cap(many())} you've used</h2><ul class="log">${ev.map(e => `<li><b>${esc(e.title)}</b><span>${e.kind === 'auto' ? `Used itself for ${monthName(e.at)}` : long(e.at)}</span>${e.note ? `<span>Your note: ${esc(e.note)}</span>` : ''}${e.kind === 'dad' && !PREVIEW ? (e.sent ? '<span class="ok">Sent</span>' : `<span class="wait">Waiting to send</span><button class="link" data-text="${esc(e.id)}">Send it as a text message instead</button>`) : ''}</li>`).join('')}</ul></div>`;
+  return `<div class="sheetlike"><h2>${cap(many())} you've used</h2><ul class="log">${ev.map(e => `<li><b>${esc(e.title)}</b><span>${e.kind === 'auto' ? `Used itself for ${monthName(e.at)}` : long(e.at)}</span>${e.month ? `<span>For ${monthName(L.firstOf(e.month))}</span>` : ''}${e.note ? `<span>Your note: ${esc(e.note)}</span>` : ''}${e.kind === 'dad' && !PREVIEW ? (e.sent ? '<span class="ok">Sent</span>' : `<span class="wait">Waiting to send</span><button class="link" data-text="${esc(e.id)}">Send it as a text message instead</button>`) : ''}</li>`).join('')}</ul></div>`;
 }
 
 // The bottom of Help has a clue to the next surprise.
@@ -221,7 +229,7 @@ function helpHTML() {
     <details><summary>What if I tapped one by mistake?</summary><p>Nothing is used until you tap "Yes, use it." If you did that too, just tell me, and I'll add it back.</p></details>
     <details><summary>Will I get more?</summary><p>Maybe. New ones show up on the ${cap(many())} page by themselves with a yellow New tag.</p></details>
     <details><summary>How do I know you got it?</summary><p>Look on the Used page.</p><ul><li>It says <b>Sent</b> when an email is on its way</li><li>It says <b>Waiting to send</b> if your phone is offline</li></ul></details>
-    <details><summary>I have a new phone</summary><p>Ask me for the link and the newest code. Open the link first, then paste the code here.</p><div class="stack"><textarea id="code" rows="3" aria-label="Code from the email" autocomplete="off"></textarea><button class="btn quiet" data-do="restore">Bring back my used ${many()}</button></div></details></div>
+    <details><summary>I have a new phone</summary><p>Ask me for the link and the newest code. Open the link first, then paste the code here.</p><div class="stack"><textarea id="code" rows="3" aria-label="Code from the email" autocomplete="off"></textarea><button class="btn quiet" data-do="restore">Mark the ones I've used</button></div></details></div>
   <div class="sheetlike stack"><h2>More</h2>
     <button class="btn quiet" data-do="big">${document.documentElement.classList.contains('bigger') ? 'Make the words smaller' : 'Make the words bigger'}</button>
     ${canNudge() ? `<button class="btn quiet" data-do="${nudgesOn() ? 'stopnudge' : 'nudge'}">${nudgesOn() ? 'Turn off reminders' : 'Turn on reminders'}</button>` : ''}
@@ -253,12 +261,13 @@ function open(html, cls = '') { sheet.className = cls; sheet.innerHTML = html; i
 
 function askToUse(id) {
   const c = config.vouchers.find(x => x.id === id); if (!c) return;
+  const when = c.dueFirst ? L.monthChoices(state, c, now()) : null;
   open(`<div class="in"><h2 tabindex="-1" autofocus>Use "${esc(c.title)}"?</h2><p>${c.count === 1 ? "There's just one of these. I'll get an email that you've used it." : `You have ${L.leftOf(state, c)} left. I'll get an email that you've used one.`}</p>
-    <div class="stack"><label for="note">Add a note <small>(only if you want to)</small></label><textarea id="note" rows="2" maxlength="300" placeholder="For example, $80"></textarea>
+    <div class="stack">${when ? `<fieldset class="when"><legend>Which month is it for?</legend>${when.months.map(m => `<label><input type="radio" name="month" value="${m}"${m === when.pick ? ' checked' : ''}><span>${monthName(L.firstOf(m))}</span></label>`).join('')}</fieldset>` : ''}<label for="note">Add a note <small>(only if you want to)</small></label><textarea id="note" rows="2" maxlength="300" placeholder="For example, $80"></textarea>
     <button class="btn" id="yes">Yes, use it</button><button class="btn quiet" data-close>Not yet</button></div></div>`, colour(c));
   $('#yes').onclick = async () => {
     refresh();
-    const e = L.redeem(state, c, now(), $('#note').value);
+    const e = L.redeem(state, c, now(), $('#note').value, sheet.querySelector('[name=month]:checked')?.value);
     if (!e) { sheet.close(); return render(); }
     const kept = save();
     const torn = tear(c);
@@ -266,7 +275,7 @@ function askToUse(id) {
     await torn;
     const how = PREVIEW ? 'This is a preview, so no email was sent.' : !kept ? "This phone couldn't save it, so please tell me yourself." : e.sent ? 'Sent. I know about it now.' : navigator.onLine ? 'Sending me an email now…' : "You're offline, so it will send itself when your phone is back online.";
     open(`<div class="stampbox"><div class="panel">${picture(c.picture)}</div><div class="stamp">USED</div></div>
-      <div class="in"><h2>Done. Enjoy it, Dad.</h2><p>${esc(c.title)}.${c.count === 1 ? '' : ` You have ${L.leftOf(state, c)} left.`}</p><p id="sent" role="status"><b>${how}</b></p>
+      <div class="in"><h2>Done. Enjoy it, Dad.</h2><p>${esc(c.title)}${e.month ? `, for ${monthName(L.firstOf(e.month))}` : ''}.${c.count === 1 ? '' : ` You have ${L.leftOf(state, c)} left.`}</p><p id="sent" role="status"><b>${how}</b></p>
       <div class="stack">${PREVIEW ? '' : '<button class="btn quiet text">Send me a text too</button>'}<button class="btn" data-close>Back to my ${many()}</button></div></div>`, colour(c));
     const t = sheet.querySelector('.text'); if (t) t.onclick = () => sendAsText(e);
     render();
@@ -280,7 +289,7 @@ function reveal() {
   news.forEach(e => { (counts[e.title] ||= []).push(e); });
   open(`<div class="stampbox"><div class="panel">${picture('gift')}</div><div class="stamp">SNEAKY!</div></div><div class="in">
     <h2>${first ? "You didn't think I'd let you skip these, did you?" : news.length === 1 ? `Another ${one()} used itself` : `More ${many()} used themselves`}</h2>
-    <p>${first ? `Your ${many()} never run out. When you leave them, they use themselves.` : 'Whether you like it or not.'} This time:</p>
+    <p>${first ? `Your ${many()} never go to waste. When you leave them, they use themselves.` : 'Whether you like it or not.'} This time:</p>
     <ul class="log">${Object.entries(counts).map(([t, es]) => `<li><b>${esc(t)}</b><span>${es.length === 1 ? `Used for ${monthName(es[0].at)}` : `Used ${es.length} times for you`}</span></li>`).join('')}</ul>
     <p>${left ? `You still have ${left} left. The next one uses itself for ${monthName(L.firstOf(L.schedule(state, config, now())[0].month))}, unless you get there first.` : "That's every last one. I love you, Dad."}</p>
     <button class="btn" data-close>${first ? 'You got me' : 'Okay'}</button></div>`, 'berry');
@@ -370,7 +379,7 @@ document.addEventListener('click', async ev => {
   else if (d.do === 'letter') open(`<div class="in"><div class="paper" style="padding:0 0 .5rem">${letterHTML(letter, esc)}</div><button class="btn" data-close>Close</button></div>`);
   else if (d.do === 'intro') { await playIntro($('#intro'), letter, esc, config.vouchers.map(colour)); scrollTo(0, 0); }
   else if (d.do === 'restore') {
-    try { const s = L.fromBackup($('#code').value); s.known = state.known; s.found = state.found; s.scrollSeen = state.scrollSeen; s.nudgeAsked = state.nudgeAsked; state = s; save(); go('home'); refresh(); toast(`Your used ${config.words.many} are back.`); }
+    try { state = L.restore(state, $('#code').value); save(); refresh(); go('home'); flush(); toast("Done. This phone knows which ones you've used."); }
     catch { toast("That code didn't work. Copy all of it and try again."); }
   }
 });
@@ -395,19 +404,27 @@ async function wake() {
 
 const standalone = () => matchMedia('(display-mode: standalone)').matches;
 let installer = null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; const b = $('#install'); if (b) b.hidden = false; });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; showInstall(); });
+
+// With the button, the steps fold away under it. Without it, they stay open.
+function showInstall() { const b = $('#install'); if (!b || !installer) return; b.hidden = false; $('#byhand').open = false; $('#byhand summary').textContent = 'No luck? Add it yourself'; }
 
 // In a browser tab, ask for the Home Screen first, so the present stays wrapped until it opens as an app.
 function gate() {
   return new Promise(go => {
     const g = $('#gate');
-    const how = ['Open this page in Chrome|If it opened inside another app, switch to Chrome first.', 'Tap the three dots|They\'re at the top right.', 'Tap "Add to Home screen"|It may say "Install app" instead. Then tap Install.', 'Open it from the new picture|Close this page and tap Gifts for Dad on the Home screen.'];
-    g.innerHTML = `<div>${picture('gift')}<h1>There's a present for Dad in here</h1><p>Put it on the phone first, then open it from there. The letter is unlocked and ready.</p>
-      <ol class="how">${how.map(h => { const [a, b] = h.split('|'); return `<li><span><b>${a}</b>${b}</span></li>`; }).join('')}</ol>
-      <button class="btn" id="install" ${installer ? '' : 'hidden'}>Add it to this phone</button>
+    const how = ['Open this page in Chrome|If you\'re in another browser, copy the address at the top and paste it in Chrome.', 'Tap the three dots|They\'re at the top right.', 'Tap "Add to Home screen"|It may say "Install app" instead. Then tap Install.', 'Open it from your Home screen|Close this page and tap Gifts for Dad.'];
+    g.innerHTML = `<div>${picture('gift')}<h1>Dad, there's a present in here</h1><p id="first">Put it on your phone first. Then open it from your Home screen.</p>
+      <button class="btn" id="install" hidden>Add it to this phone</button>
+      <details id="byhand" open><summary>How to add it</summary><ol class="how">${how.map(h => { const [a, b] = h.split('|'); return `<li><span><b>${a}</b>${b}</span></li>`; }).join('')}</ol></details>
       <button class="link" id="stay">Open it here in the browser instead</button></div>`;
-    g.hidden = false;
-    $('#install').onclick = async () => { await installer?.prompt(); installer = null; $('#install').hidden = true; };
+    g.hidden = false; showInstall();
+    $('#install').onclick = async () => {
+      const ask = installer; installer = null; if (!ask) return;
+      $('#install').hidden = true; await ask.prompt();
+      if ((await ask.userChoice)?.outcome === 'accepted') $('#first').innerHTML = '<b>Good. Now close this page and tap Gifts for Dad on your Home screen.</b> It can take a minute to show up.';
+      else $('#byhand').open = true;
+    };
     $('#stay').onclick = () => { g.hidden = true; g.innerHTML = ''; go(); };
   });
 }
@@ -416,7 +433,7 @@ function gate() {
 function askForLink() {
   return new Promise(go => {
     const g = $('#gate');
-    g.innerHTML = `<div>${picture('gift')}<h1>This present is locked</h1><p>Open it with the private link, or paste the link here.</p>
+    g.innerHTML = `<div>${picture('gift')}<h1>This present is locked</h1><p>Scan the square on your golden ticket again, or ask me for the link and paste it here.</p>
       <div class="stack"><textarea id="link" rows="3" aria-label="Private link" autocomplete="off"></textarea><button class="btn" id="unlock">Unlock</button></div></div>`;
     g.hidden = false;
     $('#unlock').onclick = async () => {
@@ -467,10 +484,13 @@ async function start() {
   const tapped = location.hash.match(/^#gift=(.*)$/);
   if (tapped) history.replaceState(null, '', location.pathname + location.search);
   const linkKey = keyFrom(location.hash);
-  if (linkKey) { if (await unlock(config.letter, linkKey)) keepKey(linkKey); history.replaceState(null, '', location.pathname + location.search); }
+  if (linkKey) { if (await unlock(config.letter, linkKey)) keepKey(linkKey); }
+  // The key stays in the address until the present is opened, so the address still works if he moves it to Chrome.
+  const tidy = () => { if (linkKey) history.replaceState(null, '', location.pathname + location.search); };
   letter = await unlock(config.letter, savedKey());
   if (!letter && !state.opened) await askForLink();
   if (!PREVIEW && !standalone() && !state.opened) await gate();
+  tidy();
   if (!PREVIEW) navigator.storage?.persist?.().catch(() => {});
   if (!state.opened) return first();
   $('#app').hidden = false; refresh(); noticeNew(); render();

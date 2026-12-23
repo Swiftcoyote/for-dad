@@ -62,3 +62,9 @@ test('the code survives an email, and the push is signed with the phone\'s own k
   assert.equal(JSON.parse(Buffer.from(b, 'base64url')).aud, 'https://push.example.com'); assert.equal(Buffer.from(k, 'base64url').length, 65);
   assert.ok(verify('sha256', Buffer.from(`${h}.${b}`), { key: createPublicKey({ key: { kty: 'EC', crv: 'P-256', x, y }, format: 'jwk' }), dsaEncoding: 'ieee-p1363' }, Buffer.from(sig, 'base64url')));
 });
+test('insurance only the month before its own, no rent already covered, and both Prime messages', () => {
+  const c = config(), s = L.emptyState(); for (const v of c.vouchers) if (v.id !== 'tenant-insurance') for (let i = 0; i < v.count; i++) L.redeem(s, v, D(2027, 1, 2));
+  assert.equal(nudgeFor(c, s, D(2027, 3, 1)).item, ''); assert.equal(nudgeFor(c, s, D(2027, 8, 1)).item, 'tenant-insurance');
+  const t = L.emptyState(); L.redeem(t, of(c, 'free-rent'), D(2027, 1, 5), '', '2027-02'); assert.notEqual(nudgeFor(c, t, D(2027, 1, 25)).item, 'free-rent');
+  const e = L.emptyState(), said = [4, 12].map(m => nudgeFor(c, e, D(2027, m, 1))); assert.ok(said.every(n => n.item === 'free-prime')); assert.notEqual(said[0].title, said[1].title);
+});
