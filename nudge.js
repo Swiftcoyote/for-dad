@@ -31,7 +31,7 @@ export function nudgeFor(config, state, now) {
   const pick = (list, n) => list?.length ? list[(list.length % 2 ? n : n >> 3) % list.length] : null;
   if (midnight(now) >= L.useDay(config, config.sneakyFrom)) return usedToday(config, state, now);
   const recent = c => state.events.some(e => e.item === c.id && now - e.at < 14 * DAY && now - e.at > -DAY);
-  const rent = have.find(c => c.dueFirst && !recent(c) && !L.covered(state, c.id, next)), bills = config.vouchers.filter(c => !c.dueFirst);
+  const rent = have.find(c => c.dueFirst && !recent(c)), bills = config.vouchers.filter(c => !c.dueFirst);
   const say = (c, set = c.nudges) => { const [title, body] = pick(set, turn) || ['A gift is waiting, Dad', `This could be the day for "${c.title}."`]; return { title, body, item: c.id }; };
   if (rent && days <= 10) {
     const n = say(rent), when = days === 1 ? 'tomorrow' : days === 7 ? 'in a week' : `in ${days} days`;

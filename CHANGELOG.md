@@ -5,7 +5,6 @@ Dad's gift is the Christmas 2026 Edition, and that name stays. The version goes 
 ## 1.0, build 24
 
 - The install page talks to Dad, with the "Add it to this phone" button at the top. Moving its address to Chrome keeps the present unlocked.
-- Using a rent gift asks which month it's for. Leftover rent skips a month he already covered, and so do the reminders.
 - A code from an email adds to what the phone knows instead of replacing it, and the "Sneaky!" page still shows on a new phone.
 - Reminders: insurance only comes up the month before its own, both Prime messages take turns, and a phone that blocks them gets steps that stay on the screen.
 - Tapping a reminder always lands on its gift.

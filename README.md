@@ -24,7 +24,7 @@ Use `giver.html`, or edit `data/vouchers.json` directly. `count` is the total yo
 
 ## How the sneaky part works
 
-From the month in `sneakyFrom`, leftover gifts use themselves, `leadDays` days before each month starts. With `2028-01` and 7 days, the first ones go on December 25, 2027, and gifts say "Use by December 24, 2027." A gift with no `autoMonths` goes one a month until they are gone. One with `autoMonths`, such as `[3, 6, 9, 12]`, goes one in each of those months. If he has already used some, the early months are skipped, so there is always one for the last month. Rent asks him which month it's for, and a month he already covered is skipped. His phone does the counting, so the app shows it, and emails you, the next time he opens it. It catches up on any months it missed. The calendar button on your page gives you the same dates without waiting for him.
+From the month in `sneakyFrom`, leftover gifts use themselves, `leadDays` days before each month starts. With `2028-01` and 7 days, the first ones go on December 25, 2027, and gifts say "Use by December 24, 2027." A gift with no `autoMonths` goes one a month until they are gone. One with `autoMonths`, such as `[3, 6, 9, 12]`, goes one in each of those months. If he has already used some, the early months are skipped, so there is always one for the last month. His phone does the counting, so the app shows it, and emails you, the next time he opens it. It catches up on any months it missed. The calendar button on your page gives you the same dates without waiting for him.
 
 To see it early, open the app with `?preview` on the end. Nothing is saved or emailed there.
 

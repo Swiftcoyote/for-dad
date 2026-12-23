@@ -201,7 +201,7 @@ async function tear(c) {
 function usedHTML() {
   const ev = [...state.events].sort((a, b) => b.at - a.at);
   if (!ev.length) return `<p class="empty">Nothing used yet. Go on, pick one. That's what they're for.</p>`;
-  return `<div class="sheetlike"><h2>${cap(many())} you've used</h2><ul class="log">${ev.map(e => `<li><b>${esc(e.title)}</b><span>${e.kind === 'auto' ? `Used itself for ${monthName(e.at)}` : long(e.at)}</span>${e.month ? `<span>For ${monthName(L.firstOf(e.month))}</span>` : ''}${e.note ? `<span>Your note: ${esc(e.note)}</span>` : ''}${e.kind === 'dad' && !PREVIEW ? (e.sent ? '<span class="ok">Sent</span>' : `<span class="wait">Waiting to send</span><button class="link" data-text="${esc(e.id)}">Send it as a text message instead</button>`) : ''}</li>`).join('')}</ul></div>`;
+  return `<div class="sheetlike"><h2>${cap(many())} you've used</h2><ul class="log">${ev.map(e => `<li><b>${esc(e.title)}</b><span>${e.kind === 'auto' ? `Used itself for ${monthName(e.at)}` : long(e.at)}</span>${e.note ? `<span>Your note: ${esc(e.note)}</span>` : ''}${e.kind === 'dad' && !PREVIEW ? (e.sent ? '<span class="ok">Sent</span>' : `<span class="wait">Waiting to send</span><button class="link" data-text="${esc(e.id)}">Send it as a text message instead</button>`) : ''}</li>`).join('')}</ul></div>`;
 }
 
 // The bottom of Help has a clue to the next surprise.
@@ -261,13 +261,12 @@ function open(html, cls = '') { sheet.className = cls; sheet.innerHTML = html; i
 
 function askToUse(id) {
   const c = config.vouchers.find(x => x.id === id); if (!c) return;
-  const when = c.dueFirst ? L.monthChoices(state, c, now()) : null;
   open(`<div class="in"><h2 tabindex="-1" autofocus>Use "${esc(c.title)}"?</h2><p>${c.count === 1 ? "There's just one of these. I'll get an email that you've used it." : `You have ${L.leftOf(state, c)} left. I'll get an email that you've used one.`}</p>
-    <div class="stack">${when ? `<fieldset class="when"><legend>Which month is it for?</legend>${when.months.map(m => `<label><input type="radio" name="month" value="${m}"${m === when.pick ? ' checked' : ''}><span>${monthName(L.firstOf(m))}</span></label>`).join('')}</fieldset>` : ''}<label for="note">Add a note <small>(only if you want to)</small></label><textarea id="note" rows="2" maxlength="300" placeholder="For example, $80"></textarea>
+    <div class="stack"><label for="note">Add a note <small>(only if you want to)</small></label><textarea id="note" rows="2" maxlength="300" placeholder="For example, $80"></textarea>
     <button class="btn" id="yes">Yes, use it</button><button class="btn quiet" data-close>Not yet</button></div></div>`, colour(c));
   $('#yes').onclick = async () => {
     refresh();
-    const e = L.redeem(state, c, now(), $('#note').value, sheet.querySelector('[name=month]:checked')?.value);
+    const e = L.redeem(state, c, now(), $('#note').value);
     if (!e) { sheet.close(); return render(); }
     const kept = save();
     const torn = tear(c);
@@ -275,7 +274,7 @@ function askToUse(id) {
     await torn;
     const how = PREVIEW ? 'This is a preview, so no email was sent.' : !kept ? "This phone couldn't save it, so please tell me yourself." : e.sent ? 'Sent. I know about it now.' : navigator.onLine ? 'Sending me an email now…' : "You're offline, so it will send itself when your phone is back online.";
     open(`<div class="stampbox"><div class="panel">${picture(c.picture)}</div><div class="stamp">USED</div></div>
-      <div class="in"><h2>Done. Enjoy it, Dad.</h2><p>${esc(c.title)}${e.month ? `, for ${monthName(L.firstOf(e.month))}` : ''}.${c.count === 1 ? '' : ` You have ${L.leftOf(state, c)} left.`}</p><p id="sent" role="status"><b>${how}</b></p>
+      <div class="in"><h2>Done. Enjoy it, Dad.</h2><p>${esc(c.title)}.${c.count === 1 ? '' : ` You have ${L.leftOf(state, c)} left.`}</p><p id="sent" role="status"><b>${how}</b></p>
       <div class="stack">${PREVIEW ? '' : '<button class="btn quiet text">Send me a text too</button>'}<button class="btn" data-close>Back to my ${many()}</button></div></div>`, colour(c));
     const t = sheet.querySelector('.text'); if (t) t.onclick = () => sendAsText(e);
     render();
