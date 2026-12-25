@@ -14,6 +14,8 @@ A Christmas present that lives on Dad's phone. He cashes in a gift, and you get 
 
 The letter in `data/vouchers.json` is scrambled. The private link is the app's address with `#k=` and a key on the end, and it only has to be opened once on each phone. Keep the link out of this repository. To change the letter, open the workshop on a phone that has used the private link. Everything else here is public.
 
+The recording of the letter is `data/voice.bin`, locked with the same key. `voice.times` in `data/vouchers.json` says when each word is spoken. If you change the letter, the recording no longer matches: make a new one, or remove `voice` from `data/vouchers.json` so it isn't played. Never add the plain recording to this repository.
+
 ## The secret phrase
 
 The email key is public, so anyone could send you a lookalike email. Real ones start with your secret phrase, which is `phrase` in `data/vouchers.json`, scrambled with the same key as the letter. Only phones that have used the private link can add it. Set or change it in the workshop, under **Emails to you**, and never type it into the file yourself.
