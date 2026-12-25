@@ -2,6 +2,10 @@
 
 Dad's gift is the Christmas 2026 Edition, and that name stays. The version goes up when something new is added. The build number goes up by one with every update and never resets.
 
+## 1.0, build 25
+
+- The walkthrough and Help say Dad can use one of each kind of gift a month. The app only says it: it doesn't stop a second one.
+
 ## 1.0, build 24
 
 - The install page talks to Dad, with the "Add it to this phone" button at the top. Moving its address to Chrome keeps the present unlocked.

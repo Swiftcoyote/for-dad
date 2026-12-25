@@ -225,6 +225,7 @@ function helpHTML() {
     <button class="btn pine" data-do="tour">Show me around</button></div>
   <div class="sheetlike"><h2>Questions</h2>
     <details><summary>Do I need the internet?</summary><p>Only to cash one in. You can look at your ${many()} anywhere. If you use one while you're offline, the email waits and sends itself when your phone is back online.</p></details>
+    <details><summary>How many can I use in a month?</summary><p>One of each kind. So you can use a rent, a Bell and a Netflix all in the same month, but not two rents. On the 1st, you can use one of each again.</p></details>
     <details><summary>Do they run out of time?</summary><p>${sneaky ? `You can't lose them. Through the year, a week before each month starts, the leftovers take turns using themselves until they're all gone. You can still use them yourself any time.` : `Each one says "Use by ${last}." Only Santa knows what happens after that. Find his hidden secrets and he might tell you.`}</p></details>
     <details><summary>What if I tapped one by mistake?</summary><p>Nothing is used until you tap "Yes, use it." If you did that too, just tell me, and I'll add it back.</p></details>
     <details><summary>Will I get more?</summary><p>Maybe. New ones show up on the ${cap(many())} page by themselves with a yellow New tag.</p></details>
@@ -325,7 +326,7 @@ async function surprise(spot) {
 const steps = [
   ['.ticket', 'These are yours', 'Each one is a thank-you from me.'],
   ['.ticket .left', 'How many you have', 'The big number is how many are left. It goes down by one each time you use one.'],
-  ['.ticket .btn', 'Use one any time', 'Tap this button, then tap "Yes, use it." I get an email, and I do the rest.'],
+  ['.ticket .btn', 'Use one of each a month', 'Tap this button, then tap "Yes, use it." I get an email, and I do the rest. Next month, you can use one of each again.'],
   ['nav', 'Find your way', 'The Used page shows what you\'ve cashed in. The Help page explains it all again and has my letter.']
 ];
 function tour() {
@@ -342,7 +343,8 @@ function tour() {
     Object.assign(hole.style, { left: `${r.left - 5}px`, top: `${r.top - o.top - 5}px`, width: `${r.width + 10}px`, height: `${h + 10}px` });
     const below = r.top - o.top + h + 20;
     if (below + say.offsetHeight < o.height - 10) Object.assign(say.style, { top: `${below}px`, bottom: 'auto' });
-    else Object.assign(say.style, { top: 'auto', bottom: `${Math.max(12, o.bottom - r.top + 18)}px` });
+    // On a very small phone it may not fit above either. Then it sits at the bottom and may cover a little of the gift.
+    else Object.assign(say.style, { top: 'auto', bottom: `${Math.max(12, r.top - o.top > say.offsetHeight + 30 ? o.bottom - r.top + 18 : 0)}px` });
   };
   const next = d => { i += d; if (i >= steps.length) return finish(); draw(); };
   const draw = () => {
