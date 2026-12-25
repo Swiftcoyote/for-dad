@@ -109,13 +109,24 @@ function musicBox() {
     });
     for (const [, n, d] of TUNE.matchAll(/([A-Gacg])([\d.]+)/g)) { ping(HZ[n], t, .22, 2.4); t += d * beat; }
   }
-  return { rest(on) { (on ? ctx.suspend() : ctx.resume()).catch(() => {}); }, jingle: JINGLE_BASS.length * 4 * quick * 1000, mute(m) { out.gain.setTargetAtTime(m ? 0 : .5, ctx.currentTime, .05); }, stop() { out.gain.setTargetAtTime(0, ctx.currentTime, .4); setTimeout(() => ctx.close().catch(() => {}), 2000); } };
+  // His letter read out loud, with the music turned down low behind it. It answers with a clock in seconds.
+  const talk = ctx.createGain(); talk.connect(ctx.destination);
+  let level = .5, quiet = false;
+  const say = async bytes => {
+    const v = ctx.createBufferSource(); v.buffer = await ctx.decodeAudioData(bytes.slice(0)); v.connect(talk);
+    const at = ctx.currentTime + 1.2;
+    level = .1; if (!quiet) out.gain.setTargetAtTime(level, ctx.currentTime, .4);
+    v.onended = () => { level = .5; if (!quiet && ctx.state !== 'closed') out.gain.setTargetAtTime(level, ctx.currentTime, .8); };
+    v.start(at);
+    return () => ctx.currentTime - at;
+  };
+  return { say, rest(on) { (on ? ctx.suspend() : ctx.resume()).catch(() => {}); }, jingle: JINGLE_BASS.length * 4 * quick * 1000, mute(m) { quiet = m; out.gain.setTargetAtTime(m ? 0 : level, ctx.currentTime, .05); talk.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, .05); }, stop() { out.gain.setTargetAtTime(0, ctx.currentTime, .4); talk.gain.setTargetAtTime(0, ctx.currentTime, .15); setTimeout(() => ctx.close().catch(() => {}), 2000); } };
 }
 
 export const letterHTML = (l, esc) => `<h2>${esc(l.greeting)}</h2>${l.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}${l.closing ? `<p class="sign">${esc(l.closing)}</p>` : ''}${l.signature ? `<p class="sign">${esc(l.signature)}</p>` : ''}`;
 
 let current = null;
-export function playIntro(root, letter, esc, colours) {
+export function playIntro(root, letter, esc, colours, voice) {
   current?.();
   root.hidden = false; root.className = '';
   root.innerHTML = `${scene(colours)}<canvas></canvas><div class="hello"><h1>Gifts for Dad</h1><p>There's something here for you.</p></div>
@@ -142,15 +153,20 @@ export function playIntro(root, letter, esc, colours) {
       // The letter waits for the end of Jingle Bells.
       await wait(quick ? 0 : Math.max(2900, (music?.jingle || 0) - 800)); if (!alive) return;
       root.classList.add('rise');
-      if (quick) return ready();
-      await wait(1300);
-      const box = $('#letter');
+      if (quick) ready();
+      // The recording was fetched when the app opened. If it isn't here in four seconds, the letter goes on without it.
+      const sound = music && await Promise.race([voice, wait(4000)]); if (!alive) return;
+      const clock = sound ? await music.say(sound.bytes).catch(() => null) : null; if (!alive || quick) return;
+      if (!clock) await wait(1300);
+      const box = $('#letter'), times = clock && sound.times?.length === words.flat().length ? sound.times : null;
+      let n = 0;
       for (const p of words) {
-        for (const w of p) { if (!alive || all) return; w.classList.add('on'); 
+        for (const w of p) { if (times) while (alive && !all && clock() < times[n]) await wait(40);
+          n++; if (!alive || all) return; w.classList.add('on');
           const low = w.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom + 90;
           if (low > 0) box.scrollBy({ top: low + 60, behavior: 'smooth' });
-          await wait(150); }
-        await wait(750);
+          if (!times) await wait(150); }
+        if (!times) await wait(750);
       }
       if (alive && !all) ready();
     };

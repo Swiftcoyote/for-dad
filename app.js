@@ -5,7 +5,7 @@ import { tapChimney, openEgg } from './egg.js';
 import { play, tapped } from './surprises.js';
 import { exchange, forget } from './mail.js';
 import { leaveCopy, nudgeFor, isNudgeDay, phoneCode, show, signOff, signUp } from './nudge.js';
-import { KEY_STORE, keyFrom, unlock } from './lock.js';
+import { KEY_STORE, keyFrom, unlock, unlockBytes } from './lock.js';
 import { EDITION, VERSION, BUILD } from './version.js';
 
 const $ = q => document.querySelector(q);
@@ -20,7 +20,7 @@ const store = {
 };
 let previewDate = PREVIEW ? new Date(2026, 11, 25, 10) : null;
 const now = () => previewDate ? new Date(previewDate) : new Date();
-let config, letter = null, state, tab = 'home', fresh = new Set(), busy = false, again = false, tries = 0, retry, tearing = false;
+let config, letter = null, voice = null, player = null, state, tab = 'home', fresh = new Set(), busy = false, again = false, tries = 0, retry, tearing = false;
 // What to call them, set in data/vouchers.json, so the word can change without touching the code.
 const one = () => esc(config.words.one), many = () => esc(config.words.many);
 const cap = s => s[0].toUpperCase() + s.slice(1);
@@ -33,6 +33,24 @@ const colour = c => L.COLOURS.includes(c.colour) ? c.colour : 'berry';
 
 const savedKey = () => { try { return localStorage.getItem(KEY_STORE) || ''; } catch { return ''; } };
 const keepKey = k => { try { localStorage.setItem(KEY_STORE, k); } catch { /* asked again next time */ } };
+
+// The letter read out loud. The times say when each word is spoken. It gives null if there is no recording or it can't be read.
+async function loadVoice() {
+  if (!config?.voice) return null;
+  try {
+    const r = await fetch('data/voice.bin'); if (!r.ok) return null;
+    return { bytes: await unlockBytes(new Uint8Array(await r.arrayBuffer()), savedKey()), times: config.voice.times };
+  } catch { return null; }
+}
+const getVoice = async () => await (voice ||= loadVoice()) || (voice = null);
+function hush() { if (!player) return; player.pause(); URL.revokeObjectURL(player.src); player = null; const b = $('[data-do=hear]'); if (b) b.textContent = 'Hear me read it'; }
+async function hear(b) {
+  if (player) return hush();
+  const v = await getVoice(); if (!v) return toast("I can't play it right now. Try again in a minute.");
+  if (!sheet.open || player) return;
+  player = new Audio(URL.createObjectURL(new Blob([v.bytes], { type: 'audio/mpeg' })));
+  player.onended = hush; b.textContent = 'Stop'; player.play().catch(hush);
+}
 
 async function loadConfig() {
   if (window.CONFIG) return window.CONFIG;
@@ -377,14 +395,15 @@ document.addEventListener('click', async ev => {
   else if (d.do === 'stopnudge') stopNudging();
   else if (d.do === 'tour') tour();
   else if (d.do === 'big') { document.documentElement.classList.toggle('bigger'); if (!PREVIEW) store.set(BIG, document.documentElement.classList.contains('bigger')); $('#v-help').innerHTML = ''; render(); }
-  else if (d.do === 'letter') open(`<div class="in"><div class="paper" style="padding:0 0 .5rem">${letterHTML(letter, esc)}</div><button class="btn" data-close>Close</button></div>`);
-  else if (d.do === 'intro') { await playIntro($('#intro'), letter, esc, config.vouchers.map(colour)); scrollTo(0, 0); }
+  else if (d.do === 'letter') open(`<div class="in"><div class="paper" style="padding:0 0 .5rem">${letterHTML(letter, esc)}</div><div class="stack">${config.voice ? '<button class="btn pine" data-do="hear">Hear me read it</button>' : ''}<button class="btn" data-close>Close</button></div></div>`);
+  else if (d.do === 'hear') hear(b);
+  else if (d.do === 'intro') { await playIntro($('#intro'), letter, esc, config.vouchers.map(colour), getVoice()); scrollTo(0, 0); }
   else if (d.do === 'restore') {
     try { state = L.restore(state, $('#code').value); save(); refresh(); go('home'); flush(); toast("Done. This phone knows which ones you've used."); }
     catch { toast("That code didn't work. Copy all of it and try again."); }
   }
 });
-sheet.addEventListener('close', () => { render(); finale(); });
+sheet.addEventListener('close', () => { hush(); render(); finale(); });
 
 /* ---------- starting up ---------- */
 function refresh() { if (L.catchUp(state, config, now()).length) save(); }
@@ -464,7 +483,8 @@ function previewBar() {
 }
 
 async function first(replay) {
-  await playIntro($('#intro'), letter, esc, config.vouchers.map(colour));
+  getVoice(); // so it is ready by the time he opens the present
+  await playIntro($('#intro'), letter, esc, config.vouchers.map(colour), getVoice());
   $('#app').hidden = false; state.opened = true; save();
   if (!replay) refresh();
   noticeNew(); render(); tour();

@@ -13,6 +13,13 @@ export async function lock(letter, key) {
   const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await load(key), new TextEncoder().encode(JSON.stringify(letter)));
   return { locked: `${to64(iv)}.${to64(new Uint8Array(data))}` };
 }
+// A recording is locked with the same key, as plain bytes: 12 to start it off, then the scrambled sound.
+export async function lockBytes(bytes, key) {
+  const iv = crypto.getRandomValues(new Uint8Array(12)), data = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await load(key), bytes));
+  const all = new Uint8Array(12 + data.length); all.set(iv); all.set(data, 12);
+  return all;
+}
+export const unlockBytes = async (bytes, key) => crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(0, 12) }, await load(key), bytes.slice(12));
 // Returns what was locked, or null if the key is missing or wrong.
 export async function unlock(letter, key) {
   if (!letter?.locked) return letter;

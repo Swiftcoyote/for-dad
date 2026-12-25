@@ -2,6 +2,11 @@
 
 Dad's gift is the Christmas 2026 Edition, and that name stays. The version goes up when something new is added. The build number goes up by one with every update and never resets.
 
+## 1.0, build 26
+
+- The letter is read out loud. The voice starts by itself when the letter appears, each word shows as it is said, and the music plays softly underneath.
+- "Hear me read it" in Help, under "Read my letter".
+
 ## 1.0, build 25
 
 - The walkthrough and Help say Dad can use one of each kind of gift a month. The app only says it: it doesn't stop a second one.
